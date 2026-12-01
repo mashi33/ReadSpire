@@ -1,0 +1,13 @@
+pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
+plugins { id("com.facebook.react.settings") }
+extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
+rootProject.name = 'ReadSpire'
+include ':app'
+includeBuild('../node_modules/@react-native/gradle-plugin')
+
+// Explicitly include nitro-modules and mmkv for gradle
+include(':react-native-nitro-modules')
+project(':react-native-nitro-modules').projectDir = file('../node_modules/react-native-nitro-modules/android')
+
+include(':react-native-mmkv')
+project(':react-native-mmkv').projectDir = file('../node_modules/react-native-mmkv/android')
