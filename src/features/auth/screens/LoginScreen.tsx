@@ -4,12 +4,12 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { lightTheme } from '../../../constants/theme';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser } from '../authSlice';
