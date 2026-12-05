@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { store, RootState, AppDispatch } from './src/store/store';
 import { restoreSession } from './src/features/auth/authSlice';
 import { lightTheme } from './src/constants/theme';
@@ -33,7 +34,9 @@ function AppContent() {
 export default function App() {
   return (
     <Provider store={store}>
-      <AppContent />
+      <SafeAreaProvider>
+        <AppContent />
+      </SafeAreaProvider>
     </Provider>
   );
 }
