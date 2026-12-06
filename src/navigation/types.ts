@@ -18,5 +18,5 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
-  BookDetails: { bookId: string; title: string };
+  BookDetails: { bookId: string };
 };
