@@ -5,18 +5,21 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { store, RootState, AppDispatch } from './src/store/store';
 import { restoreSession } from './src/features/auth/authSlice';
+import { loadFavourites } from './src/features/favourites/favouritesSlice';
 import { lightTheme } from './src/constants/theme';
 import AppNavigator from './src/navigation/AppNavigator';
 
 function AppContent() {
   const dispatch = useDispatch<AppDispatch>();
   const { isRestoring } = useSelector((state: RootState) => state.auth);
+  const { loaded: favouritesLoaded } = useSelector((state: RootState) => state.favourites);
 
   useEffect(() => {
     dispatch(restoreSession());
+    dispatch(loadFavourites());
   }, [dispatch]);
 
-  if (isRestoring) {
+  if (isRestoring || !favouritesLoaded) {
     return (
       <View style={[styles.loading, { backgroundColor: lightTheme.colors.background }]}>
         <ActivityIndicator size="large" color={lightTheme.colors.primary} />
