@@ -75,7 +75,6 @@ export default function HomeScreen() {
   const handleBookPress = (book: BookDoc) => {
     navigation.navigate('BookDetails', {
       bookId: book.key,
-      title: book.title,
     });
   };
 

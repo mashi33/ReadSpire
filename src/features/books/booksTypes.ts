@@ -39,3 +39,20 @@ export const bookCategories: BookCategory[] = [
   { id: 'poetry', label: 'Poetry', query: 'poetry' },
   { id: 'selfhelp', label: 'Self-Help & Philosophy', query: 'self_help' },
 ];
+
+// Open Library /works/{key}.json response
+export interface BookAuthorRef {
+  author: { key: string };
+}
+
+export interface BookDetailsResponse {
+  key: string;
+  title: string;
+  description?: string | { type?: string; value: string };
+  covers?: number[];
+  subjects?: string[];
+  first_publish_date?: string;
+  authors?: BookAuthorRef[];
+  // Resolved author display names (populated by the API endpoint)
+  authorNames?: string[];
+}
