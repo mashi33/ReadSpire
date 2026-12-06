@@ -30,7 +30,7 @@ type HomeNavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-const DEBOUNCE_MS = 400;
+const DEBOUNCE_MS = 500;
 
 export default function HomeScreen() {
   const theme = lightTheme;
