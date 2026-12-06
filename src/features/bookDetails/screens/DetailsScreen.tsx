@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useDispatch, useSelector } from 'react-redux';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
@@ -16,6 +17,8 @@ import { lightTheme } from '../../../constants/theme';
 import { palette } from '../../../constants/colors';
 import { RootStackParamList } from '../../../navigation/types';
 import { useGetBookDetailsQuery } from '../../books/booksApi';
+import { toggleFavourite, isFavouriteSelector, FavouriteBook } from '../../favourites/favouritesSlice';
+import { RootState, AppDispatch } from '../../../store/store';
 import EmptyState from '../../../components/EmptyState';
 
 type DetailsRouteProp = RouteProp<RootStackParamList, 'BookDetails'>;
@@ -28,7 +31,8 @@ export default function DetailsScreen() {
   const { bookId } = route.params;
 
   const { data, isLoading, isError, refetch } = useGetBookDetailsQuery(bookId);
-  const [isFavourite, setIsFavourite] = useState(false);
+  const dispatch = useDispatch<AppDispatch>();
+  const isFavourite = useSelector(isFavouriteSelector(bookId));
 
   const title = data?.title ?? 'Book Details';
   const author = data?.authorNames?.join(', ') || 'Unknown author';
@@ -41,6 +45,16 @@ export default function DetailsScreen() {
       ? data.description
       : data?.description?.value;
   const subjects = (data?.subjects ?? []).slice(0, 8);
+
+  const handleToggleFavourite = () => {
+    const book: FavouriteBook = {
+      key: bookId,
+      title,
+      author_name: data?.authorNames,
+      cover_i: coverId,
+    };
+    dispatch(toggleFavourite(book));
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -55,7 +69,7 @@ export default function DetailsScreen() {
           {title}
         </Text>
         <TouchableOpacity
-          onPress={() => setIsFavourite(!isFavourite)}
+          onPress={handleToggleFavourite}
           style={styles.headerButton}>
           <Icon
             name="heart"
@@ -125,7 +139,7 @@ export default function DetailsScreen() {
                 borderColor: isFavourite ? palette.terracotta600 : theme.colors.border,
               },
             ]}
-            onPress={() => setIsFavourite(!isFavourite)}
+            onPress={handleToggleFavourite}
             activeOpacity={0.85}>
             <Icon
               name="heart"

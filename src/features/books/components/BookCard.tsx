@@ -4,6 +4,9 @@ import Icon from 'react-native-vector-icons/Feather';
 import { lightTheme } from '../../../constants/theme';
 import { palette } from '../../../constants/colors';
 import { BookDoc } from '../booksTypes';
+import { useDispatch, useSelector } from 'react-redux';
+import { AppDispatch, RootState } from '../../../store/store';
+import { toggleFavourite, isFavouriteSelector } from '../../favourites/favouritesSlice';
 
 interface BookCardProps {
   book: BookDoc;
@@ -12,6 +15,19 @@ interface BookCardProps {
 
 export default function BookCard({ book, onPress }: BookCardProps) {
   const theme = lightTheme;
+  const dispatch = useDispatch<AppDispatch>();
+  const isFavourite = useSelector(isFavouriteSelector(book.key));
+
+  const handleToggleFavourite = () => {
+    dispatch(
+      toggleFavourite({
+        key: book.key,
+        title: book.title,
+        author_name: book.author_name,
+        cover_i: book.cover_i,
+      })
+    );
+  };
   const author = book.author_name?.slice(0, 2).join(', ') || 'Unknown author';
   const coverUrl = book.cover_i
     ? `https://covers.openlibrary.org/b/id/${book.cover_i}-L.jpg`
@@ -37,9 +53,19 @@ export default function BookCard({ book, onPress }: BookCardProps) {
             <Icon name="book" size={34} color={theme.colors.primary} />
           </View>
         )}
-        <View style={[styles.badge, { backgroundColor: palette.terracotta600 }]}>
-          <Icon name="bookmark" size={11} color="#FFFFFF" />
-        </View>
+        <TouchableOpacity
+          style={[
+            styles.badge,
+            { backgroundColor: isFavourite ? palette.terracotta600 : 'rgba(250,247,242,0.9)' },
+          ]}
+          onPress={handleToggleFavourite}
+          activeOpacity={0.8}>
+          <Icon
+            name="heart"
+            size={13}
+            color={isFavourite ? '#FFFFFF' : theme.colors.textMuted}
+          />
+        </TouchableOpacity>
       </View>
 
       {/* Info */}
