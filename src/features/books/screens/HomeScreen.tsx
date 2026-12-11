@@ -23,13 +23,19 @@ import SearchBar from '../components/SearchBar';
 import FilterChips from '../components/FilterChips';
 import BookCard from '../components/BookCard';
 import EmptyState from '../../../components/EmptyState';
+import {
+  SEARCH_DEBOUNCE_MS,
+  buildApiQuery,
+  mergeBookPages,
+  canLoadMore,
+} from '../searchUtils';
 
 type HomeNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Home'>,
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-const DEBOUNCE_MS = 500;
+const DEBOUNCE_MS = SEARCH_DEBOUNCE_MS;
 
 export default function HomeScreen() {
   const theme = useTheme();
@@ -52,12 +58,10 @@ export default function HomeScreen() {
   );
 
   // Combine free-text search with the selected category keyword
-  const apiQuery = useMemo(() => {
-    const parts = [debouncedQuery, activeCategory.query].filter(
-      (p) => p && p.trim().length > 0
-    );
-    return parts.join(' ').trim() || 'books';
-  }, [debouncedQuery, activeCategory]);
+  const apiQuery = useMemo(
+    () => buildApiQuery(debouncedQuery, activeCategory),
+    [debouncedQuery, activeCategory]
+  );
 
   const [page, setPage] = useState(1);
   const [allBooks, setAllBooks] = useState<BookDoc[]>([]);
@@ -83,25 +87,14 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!data?.docs) return;
     setNumFound(data.numFound);
-    setAllBooks((prev) => {
-      if (page === 1) {
-        const seen = new Set<string>();
-        return data.docs.filter((b) => {
-          if (seen.has(b.key)) return false;
-          seen.add(b.key);
-          return true;
-        });
-      }
-      const seen = new Set(prev.map((b) => b.key));
-      return [...prev, ...data.docs.filter((b) => !seen.has(b.key))];
-    });
+    setAllBooks((prev) => mergeBookPages(prev, data.docs));
   }, [data, page]);
 
   const books = allBooks;
-  const hasMore = books.length < numFound;
+  const hasMore = canLoadMore(books.length, numFound, isFetching);
 
   const loadMore = () => {
-    if (!isFetching && hasMore) setPage((p) => p + 1);
+    if (hasMore) setPage((p) => p + 1);
   };
 
   const resetFilters = () => {

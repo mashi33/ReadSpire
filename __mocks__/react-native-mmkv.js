@@ -9,7 +9,10 @@ const mmkvInstance = {
   getAllKeys: () => Array.from(store.keys()),
   clearAll: () => store.clear(),
   getNumber: () => undefined,
-  getBoolean: () => undefined,
+  getBoolean: (key) => {
+    const v = store.get(key);
+    return typeof v === 'boolean' ? v : undefined;
+  },
   remove: (key) => store.delete(key),
 };
 
