@@ -3,6 +3,7 @@ import {
   View,
   Text,
   Image,
+  ImageBackground,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -68,7 +69,24 @@ export default function DetailsScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+    <View style={{ flex: 1 }}>
+      <ImageBackground
+        source={require('../../../assets/images/background.jpeg')}
+        style={StyleSheet.absoluteFill}
+        resizeMode="cover"
+        blurRadius={50}
+      />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: theme.isDark
+              ? 'rgba(34, 21, 14, 0.82)'
+              : 'rgba(251, 246, 238, 0.78)',
+          },
+        ]}
+      />
+    <SafeAreaView style={[styles.container, { backgroundColor: 'transparent' }]}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerButton}>
@@ -81,11 +99,17 @@ export default function DetailsScreen() {
         </Text>
         <TouchableOpacity
           onPress={handleToggleFavourite}
-          style={styles.headerButton}>
+          style={[
+            styles.headerButton,
+            isFavourite && {
+              backgroundColor: palette.terracotta600,
+              borderRadius: 22,
+            },
+          ]}>
           <Icon
             name="heart"
-            size={22}
-            color={isFavourite ? palette.terracotta600 : theme.colors.textMuted}
+            size={20}
+            color={isFavourite ? '#FFFFFF' : theme.colors.textMuted}
           />
         </TouchableOpacity>
       </View>
@@ -160,7 +184,9 @@ export default function DetailsScreen() {
             style={[
               styles.favouriteButton,
               {
-                backgroundColor: isFavourite ? theme.colors.primaryLight : theme.colors.surface,
+                backgroundColor: isFavourite
+                  ? palette.terracotta600
+                  : theme.colors.surface,
                 borderColor: isFavourite ? palette.terracotta600 : theme.colors.border,
               },
             ]}
@@ -169,12 +195,12 @@ export default function DetailsScreen() {
             <Icon
               name="heart"
               size={17}
-              color={isFavourite ? palette.terracotta600 : theme.colors.textSecondary}
+              color={isFavourite ? '#FFFFFF' : theme.colors.textSecondary}
             />
             <Text
               style={[
                 styles.favouriteText,
-                { color: isFavourite ? palette.terracotta600 : theme.colors.textSecondary },
+                { color: isFavourite ? '#FFFFFF' : theme.colors.textSecondary },
               ]}>
               {isFavourite ? 'Saved to Favourites' : 'Add to Favourites'}
             </Text>
@@ -214,6 +240,7 @@ export default function DetailsScreen() {
         </ScrollView>
       )}
     </SafeAreaView>
+    </View>
   );
 }
 

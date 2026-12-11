@@ -23,7 +23,6 @@ import SearchBar from '../components/SearchBar';
 import FilterChips from '../components/FilterChips';
 import BookCard from '../components/BookCard';
 import EmptyState from '../../../components/EmptyState';
-import Avatar from '../../../components/Avatar';
 
 type HomeNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Home'>,
@@ -136,13 +135,6 @@ export default function HomeScreen() {
               {displayName}
             </Text>
           </View>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Profile')}
-            activeOpacity={0.8}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={styles.avatarTouch}>
-            <Avatar uri={user?.image} size={40} />
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -233,7 +225,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
 
   // Top bar
-  avatarTouch: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',

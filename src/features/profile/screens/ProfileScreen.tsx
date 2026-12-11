@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,6 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../../utils/useTheme';
 import { toggleDarkMode } from '../../theme/themeSlice';
-import Avatar from '../../../components/Avatar';
 import { palette } from '../../../constants/colors';
 import { logout } from '../../auth/authSlice';
 import { RootState, AppDispatch } from '../../../store/store';
@@ -27,10 +26,10 @@ export default function ProfileScreen() {
   const dispatch = useDispatch<AppDispatch>();
   const navigation = useNavigation<ProfileNavigationProp>();
   const { user } = useSelector((state: RootState) => state.auth);
-
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const isDark = useSelector((state: RootState) => state.theme.isDark);
-  const selectedTheme = isDark ? 'dark' : 'light';
+  const favouritesCount = useSelector(
+    (state: RootState) => state.favourites.items.length
+  );
 
   const displayName =
     user?.firstName && user?.lastName
@@ -41,169 +40,167 @@ export default function ProfileScreen() {
     dispatch(logout());
   };
 
-  const goToFavourites = () => {
-    navigation.navigate('Favourites');
-  };
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Avatar / Header */}
-        <View style={styles.headerSection}>
-          <Avatar uri={user?.image} size={96} />
-
-          <Text style={[styles.displayName, { color: theme.colors.textPrimary }]}>
-            {displayName}
-          </Text>
-          <Text style={[styles.email, { color: theme.colors.textSecondary }]}>
-            {user?.email || 'reader@readspire.app'}
-          </Text>
-
-          {/* Reading level / streak badge */}
-          <View style={[styles.badge, { backgroundColor: theme.colors.primaryLight }]}>
-            <View style={styles.badgeContent}>
-              <Icon name="zap" size={13} color={theme.colors.primary} />
-              <Text style={[styles.badgeText, { color: theme.colors.primary }]}>
-                7-Day Reading Streak · Avid Reader
+        {/* Hero Header */}
+        <View style={styles.hero}>
+          <View style={styles.heroTopRow}>
+            <View style={styles.brandPill}>
+              <Icon name="book-open" size={15} color={theme.colors.primary} />
+              <Text style={[styles.brandPillText, { color: theme.colors.primary }]}>
+                ReadSpire
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.memberBadge,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+              ]}>
+              <Icon name="award" size={12} color={theme.colors.primary} />
+              <Text style={[styles.memberText, { color: theme.colors.textSecondary }]}>
+                Member
               </Text>
             </View>
           </View>
+          <Text style={[styles.pageTitle, { color: theme.colors.textPrimary }]}>Profile</Text>
+          <Text style={[styles.pageSubtitle, { color: theme.colors.textSecondary }]}>
+            Your reading sanctuary
+          </Text>
         </View>
 
-        {/* Reading Statistics */}
+        {/* User Profile Card */}
         <View
           style={[
             styles.card,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-            },
+            styles.profileCard,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
           ]}>
-          <Text style={[styles.cardTitle, { color: theme.colors.textPrimary }]}>
-            Reading Statistics
-          </Text>
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>24</Text>
-              <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
-                Books Read
+          <View style={styles.profileInfo}>
+              <Text
+                style={[styles.displayName, { color: theme.colors.textPrimary }]}
+                numberOfLines={1}>
+                {displayName}
+              </Text>
+              <Text
+                style={[styles.email, { color: theme.colors.textSecondary }]}
+                numberOfLines={1}>
+                {user?.email || 'reader@readspire.app'}
+              </Text>
+              <View style={[styles.roleBadge, { borderColor: theme.colors.border }]}>
+                <Icon name="book-open" size={12} color={theme.colors.primary} />
+                <Text style={[styles.roleText, { color: theme.colors.textSecondary }]}>
+                  Book Reader
+                </Text>
+              </View>
+          </View>
+          <View style={[styles.divider, { backgroundColor: theme.colors.border }]} />
+          <View style={styles.metaRow}>
+            <View style={styles.metaItem}>
+              <Icon name="book" size={14} color={theme.colors.textMuted} />
+              <Text style={[styles.metaText, { color: theme.colors.textSecondary }]}>
+                {user?.username ? `@${user.username}` : 'Reader'}
               </Text>
             </View>
-            <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>1.2k</Text>
-              <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
-                Pages Turned
-              </Text>
-            </View>
-            <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>36h</Text>
-              <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
-                Reading Time
+            <View style={[styles.metaDot, { backgroundColor: theme.colors.border }]} />
+            <View style={styles.metaItem}>
+              <Icon name="heart" size={14} color={theme.colors.textMuted} />
+              <Text style={[styles.metaText, { color: theme.colors.textSecondary }]}>
+                Book lover
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Account & Preferences */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-            },
-          ]}>
-          <Text style={[styles.cardTitle, { color: theme.colors.textPrimary }]}>
-            Account & Preferences
-          </Text>
-
-          {/* Reading theme selection */}
-          <Text style={[styles.sectionLabel, { color: theme.colors.textSecondary }]}>
-            Reading Theme
-          </Text>
-          <View style={styles.themeRow}>
-            {(['light', 'dark'] as const).map((mode) => (
-              <TouchableOpacity
-                key={mode}
-                style={[
-                  styles.themePill,
-                  {
-                    borderColor: theme.colors.border,
-                    backgroundColor:
-                      selectedTheme === mode
-                        ? theme.colors.primary
-                        : theme.colors.surface,
-                  },
-                ]}
-                onPress={() => {
-                  if ((mode === 'dark') !== isDark) dispatch(toggleDarkMode());
-                }}>
-                <View style={styles.themePillContent}>
-                  <Icon
-                    name={mode === 'light' ? 'sun' : 'moon'}
-                    size={13}
-                    color={
-                      selectedTheme === mode ? '#FFFFFF' : theme.colors.textPrimary
-                    }
-                  />
-                  <Text
-                    style={[
-                      styles.themePillText,
-                      {
-                        color:
-                          selectedTheme === mode ? '#FFFFFF' : theme.colors.textPrimary,
-                      },
-                    ]}>
-                    {mode === 'light' ? 'Light' : 'Dark'}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Notifications toggle */}
-          <View style={styles.preferenceRow}>
-            <View style={styles.preferenceLabelRow}>
-              <Icon name="bell" size={15} color={theme.colors.primary} />
-              <Text style={[styles.preferenceLabel, { color: theme.colors.textPrimary }]}>
-                Reading Reminders
-              </Text>
-            </View>
-            <Switch
-              value={notificationsEnabled}
-              onValueChange={setNotificationsEnabled}
-              trackColor={{ false: theme.colors.border, true: theme.colors.primaryLight }}
-              thumbColor={notificationsEnabled ? theme.colors.primary : theme.colors.textMuted}
-            />
-          </View>
-
-          {/* Saved favorites shortcut */}
-          <TouchableOpacity
-            style={[styles.preferenceRow, styles.favouritesRow]}
-            onPress={goToFavourites}
-            activeOpacity={0.7}>
-            <View style={styles.preferenceLabelRow}>
-              <Icon name="heart" size={15} color={theme.colors.primary} />
-              <Text style={[styles.preferenceLabel, { color: theme.colors.textPrimary }]}>
-                Saved Favorites
-              </Text>
-            </View>
-            <Text style={{ color: theme.colors.primary, fontSize: 18 }}>›</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Sign Out */}
+        {/* Saved Favourites Summary Card */}
         <TouchableOpacity
-          style={[styles.signOutButton, { borderColor: theme.colors.error }]}
-          onPress={handleSignOut}
+          style={[
+            styles.card,
+            styles.favouritesCard,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+          onPress={() => navigation.navigate('Favourites')}
           activeOpacity={0.8}>
-          <View style={styles.signOutContent}>
-            <Icon name="log-out" size={17} color={theme.colors.error} />
-            <Text style={[styles.signOutText, { color: theme.colors.error }]}>Sign Out</Text>
+          <View
+            style={[
+              styles.favouritesIconWrap,
+              { backgroundColor: theme.colors.primaryLight },
+            ]}>
+            <Icon name="bookmark" size={20} color={theme.colors.primary} />
+          </View>
+          <View style={styles.favouritesInfo}>
+            <Text style={[styles.favouritesCount, { color: theme.colors.textPrimary }]}>
+              {favouritesCount}
+            </Text>
+            <Text style={[styles.favouritesLabel, { color: theme.colors.textSecondary }]}>
+              Saved Favourites
+            </Text>
+          </View>
+          <View
+            style={[styles.chevronWrap, { backgroundColor: theme.colors.surfaceHighlight }]}>
+            <Icon name="chevron-right" size={18} color={theme.colors.primary} />
           </View>
         </TouchableOpacity>
+
+        {/* Preferences */}
+        <Text style={[styles.sectionTitle, { color: theme.colors.textPrimary }]}>
+          Mode
+        </Text>
+        <View
+          style={[
+            styles.card,
+            styles.prefCard,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}>
+          <View style={styles.prefRow}>
+            <View style={styles.prefLabelRow}>
+              <View
+                style={[
+                  styles.prefIconWrap,
+                  { backgroundColor: theme.isDark ? 'rgba(217,119,6,0.15)' : theme.colors.primaryLight },
+                ]}>
+                <Icon
+                  name={isDark ? 'moon' : 'sun'}
+                  size={16}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View>
+                <Text style={[styles.prefLabel, { color: theme.colors.textPrimary }]}>
+                  {isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                </Text>
+                <Text style={[styles.prefHint, { color: theme.colors.textMuted }]}>
+                  {isDark ? 'Dark mode is on' : 'Light mode is on'}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={isDark}
+              onValueChange={() => {
+                dispatch(toggleDarkMode());
+              }}
+              trackColor={{
+                false: theme.colors.border,
+                true: theme.colors.primary,
+              }}
+              thumbColor="#FFFFFF"
+              style={styles.prefSwitch}
+            />
+          </View>
+        </View>
+
+        {/* Log Out */}
+        <TouchableOpacity
+          style={[styles.logoutButton, { backgroundColor: palette.terracotta600 }]}
+          onPress={handleSignOut}
+          activeOpacity={0.85}>
+          <Icon name="log-out" size={18} color="#FFFFFF" />
+          <Text style={styles.logoutText}>Log Out</Text>
+        </TouchableOpacity>
+
+        <Text style={[styles.footerNote, { color: theme.colors.textMuted }]}>
+          ReadSpire · Crafted for quiet reading
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -211,97 +208,129 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { padding: 20, paddingBottom: 32 },
+  scrollContent: { padding: 20, paddingBottom: 36 },
 
-  // Header
-  headerSection: { alignItems: 'center', marginBottom: 24 },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 3,
-    borderColor: palette.terracotta600,
-    marginBottom: 14,
-  },
-  avatarFallback: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 3,
-    borderColor: palette.terracotta600,
+  // Hero header
+  hero: { marginBottom: 22 },
+  heroTopRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     marginBottom: 14,
   },
-  avatarFallbackText: { fontSize: 40 },
-  displayName: { fontSize: 24, fontWeight: '800', marginBottom: 4 },
-  email: { fontSize: 14, marginBottom: 12 },
-  badge: {
+  brandPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     borderRadius: 20,
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(194,109,61,0.3)',
+    backgroundColor: 'rgba(194,109,61,0.08)',
   },
-  badgeContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  badgeText: { fontSize: 13, fontWeight: '700' },
+  brandPillText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.3 },
+  memberBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  memberText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
+  pageTitle: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5, marginBottom: 3 },
+  pageSubtitle: { fontSize: 14, fontStyle: 'italic' },
 
-  // Cards (glassmorphic)
+  // Cards
   card: {
     borderRadius: 20,
     borderWidth: 1,
-    padding: 20,
-    marginBottom: 18,
+    padding: 18,
+    marginBottom: 14,
     shadowColor: '#2C221E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
     elevation: 3,
   },
-  cardTitle: { fontSize: 17, fontWeight: '700', marginBottom: 16 },
 
-  // Stats
-  statsRow: { flexDirection: 'row', alignItems: 'center' },
-  statItem: { flex: 1, alignItems: 'center' },
-  statValue: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: palette.terracotta600,
-    marginBottom: 4,
+  // Profile card
+  profileCard: { paddingBottom: 14 },
+  profileInfo: { flex: 1, justifyContent: 'center' },
+  displayName: { fontSize: 19, fontWeight: '800', marginBottom: 3 },
+  email: { fontSize: 13, marginBottom: 10 },
+  roleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-  statLabel: { fontSize: 12, fontWeight: '500' },
-  statDivider: { width: 1, height: 36 },
+  roleText: { fontSize: 12, fontWeight: '700' },
+  divider: { height: 1, marginTop: 16, marginBottom: 12, opacity: 0.6 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metaText: { fontSize: 12, fontWeight: '600' },
+  metaDot: { width: 4, height: 4, borderRadius: 2 },
+
+  // Favourites card
+  favouritesCard: { flexDirection: 'row', alignItems: 'center' },
+  favouritesIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  favouritesInfo: { flex: 1, marginLeft: 14 },
+  favouritesCount: { fontSize: 22, fontWeight: '800' },
+  favouritesLabel: { fontSize: 13, fontWeight: '500', marginTop: 1 },
+  chevronWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   // Preferences
-  sectionLabel: { fontSize: 13, fontWeight: '600', marginBottom: 8 },
-  themeRow: { flexDirection: 'row', gap: 10, marginBottom: 18 },
-  themePill: {
-    flex: 1,
-    borderWidth: 1.3,
-    borderRadius: 12,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  themePillContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  themePillText: { fontSize: 14, fontWeight: '600' },
-  preferenceLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  preferenceRow: {
+  sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 10, marginTop: 6 },
+  prefCard: { paddingVertical: 6 },
+  prefRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(216, 185, 159, 0.4)',
+    minHeight: 56,
+    paddingHorizontal: 6,
   },
-  favouritesRow: { marginTop: 4 },
-  preferenceLabel: { fontSize: 15, fontWeight: '500' },
-
-  // Sign out
-  signOutButton: {
-    borderWidth: 1.5,
-    borderRadius: 14,
-    paddingVertical: 15,
+  prefLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  prefIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
-    marginTop: 4,
+    justifyContent: 'center',
   },
-  signOutContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  signOutText: { fontSize: 16, fontWeight: '700' },
+  prefLabel: { fontSize: 15, fontWeight: '600' },
+  prefHint: { fontSize: 11, marginTop: 1 },
+  prefSwitch: { transform: [{ scaleX: 1.1 }, { scaleY: 1.1 }] },
+
+  // Log out
+  logoutButton: {
+    minHeight: 52,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  logoutText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+
+  footerNote: { textAlign: 'center', fontSize: 11, fontStyle: 'italic', marginTop: 22 },
 });
