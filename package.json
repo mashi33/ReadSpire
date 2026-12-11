@@ -21,11 +21,12 @@
     "react-native": "0.88.1",
     "react-native-keychain": "^11.0.0",
     "react-native-mmkv": "^4.3.2",
+    "react-native-nitro-modules": "^0.37.2",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-screens": "^4.30.1",
     "react-native-vector-icons": "^10.3.0",
     "react-redux": "^9.3.1",
-    "zod": "^4.6.7"
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
