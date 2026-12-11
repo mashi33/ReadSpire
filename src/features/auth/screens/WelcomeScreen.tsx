@@ -3,7 +3,7 @@ import {
   StyleSheet,
   Text,
   View,
-  ImageBackground,
+  Image,
   TouchableOpacity,
   StatusBar,
   useWindowDimensions,
@@ -40,20 +40,19 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     <View style={[styles.rootContainer, { backgroundColor: theme.colors.background }]}>
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
 
-      <ImageBackground
-        source={require('../../../assets/images/welcome-bg.jpg')}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-      >
+      <View style={styles.backgroundWrapper}>
+        <Image
+          source={require('../../../assets/images/background.jpeg')}
+          style={[StyleSheet.absoluteFill, styles.backgroundImage]}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
+
         {/* Soft warm overlay */}
         <View
           style={[
-            styles.softOverlay,
-            {
-              backgroundColor: theme.isDark
-                ? 'rgba(28, 22, 20, 0.35)'
-                : 'rgba(250, 247, 242, 0.12)',
-            },
+            StyleSheet.absoluteFill,
+            theme.isDark ? styles.softOverlayDark : styles.softOverlayLight,
           ]}
         />
 
@@ -67,16 +66,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <View
               style={[
                 styles.welcomeCard,
-                {
-                  width: Math.min(width - 40, 430),
-                  paddingVertical: isSmallScreen ? 20 : 26,
-                  backgroundColor: theme.isDark
-                    ? 'rgba(38, 32, 29, 0.6)'
-                    : 'rgba(250, 247, 242, 0.16)',
-                  borderColor: theme.isDark
-                    ? 'rgba(217, 119, 6, 0.4)'
-                    : 'rgba(194, 109, 61, 0.35)',
-                },
+                isSmallScreen ? styles.welcomeCardCompact : styles.welcomeCardRegular,
+                theme.isDark ? styles.welcomeCardDark : styles.welcomeCardLight,
+                { width: Math.min(width - 40, 430) },
               ]}
             >
               {/* Brand Logo — same Feather book-open icon used across the app */}
@@ -98,7 +90,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               {/* Decorative Divider */}
               <View style={styles.dividerContainer}>
                 <View style={[styles.dividerLine, { backgroundColor: theme.colors.border }]} />
-                <Text style={[styles.dividerStar, { color: theme.colors.primary }]}>✦</Text>
+                <Icon
+                  name="star"
+                  size={10}
+                  color={theme.colors.primary}
+                  style={styles.dividerStar}
+                />
                 <View style={[styles.dividerLine, { backgroundColor: theme.colors.border }]} />
               </View>
 
@@ -135,12 +132,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <TouchableOpacity
                 style={[
                   styles.secondaryButton,
-                  {
-                    borderColor: theme.colors.primary,
-                    backgroundColor: theme.isDark
-                      ? 'rgba(38, 32, 29, 0.6)'
-                      : 'rgba(255, 253, 249, 0.65)',
-                  },
+                  theme.isDark ? styles.secondaryButtonDark : styles.secondaryButtonLight,
+                  { borderColor: theme.colors.primary },
                 ]}
                 activeOpacity={0.8}
                 onPress={handleSignIn}
@@ -171,7 +164,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         <View
           style={[styles.bottomImageMask, { backgroundColor: theme.colors.background }]}
         />
-      </ImageBackground>
+      </View>
     </View>
   );
 };
@@ -179,19 +172,15 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 const styles = StyleSheet.create({
   rootContainer: { flex: 1 },
 
+  backgroundWrapper: { flex: 1 },
+
   backgroundImage: {
-    flex: 1,
     width: '100%',
     height: '100%',
   },
 
-  softOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
+  softOverlayDark: { backgroundColor: 'rgba(28, 22, 20, 0.35)' },
+  softOverlayLight: { backgroundColor: 'rgba(250, 247, 242, 0.12)' },
 
   safeArea: { flex: 1 },
 
@@ -218,6 +207,16 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16,
     shadowRadius: 18,
     elevation: 8,
+  },
+  welcomeCardCompact: { paddingVertical: 20 },
+  welcomeCardRegular: { paddingVertical: 26 },
+  welcomeCardDark: {
+    backgroundColor: 'rgba(38, 32, 29, 0.72)',
+    borderColor: 'rgba(217, 119, 6, 0.4)',
+  },
+  welcomeCardLight: {
+    backgroundColor: 'rgba(255, 253, 249, 0.45)',
+    borderColor: 'rgba(194, 109, 61, 0.35)',
   },
 
   // Logo section
@@ -253,10 +252,7 @@ const styles = StyleSheet.create({
 
   dividerLine: { flex: 1, height: 1 },
 
-  dividerStar: {
-    fontSize: 16,
-    marginHorizontal: 13,
-  },
+  dividerStar: { marginHorizontal: 13 },
 
   // Main heading
   welcomeHeading: {
@@ -321,6 +317,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  secondaryButtonDark: { backgroundColor: 'rgba(38, 32, 29, 0.6)' },
+  secondaryButtonLight: { backgroundColor: 'rgba(255, 253, 249, 0.65)' },
 
   userIcon: { marginRight: 9 },
 

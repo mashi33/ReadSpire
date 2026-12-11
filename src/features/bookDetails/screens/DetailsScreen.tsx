@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,11 +13,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { RootStackParamList } from '../../../navigation/types';
 import { useGetBookDetailsQuery } from '../../books/booksApi';
+import { getBookCoverUrl } from '../../books/searchUtils';
 import { toggleFavourite, isFavouriteSelector, FavouriteBook } from '../../favourites/favouritesSlice';
 import { RootState, AppDispatch } from '../../../store/store';
 import EmptyState from '../../../components/EmptyState';
@@ -33,7 +33,11 @@ export default function DetailsScreen() {
 
   const { data, isLoading, isError, refetch } = useGetBookDetailsQuery(bookId);
   const dispatch = useDispatch<AppDispatch>();
-  const isFavourite = useSelector(isFavouriteSelector(bookId));
+  const selectIsFavourite = useMemo(
+    () => isFavouriteSelector(bookId),
+    [bookId]
+  );
+  const isFavourite = useSelector(selectIsFavourite);
   const favouriteItem = useSelector((state: RootState) =>
     state.favourites.items.find((item) => item.key === bookId)
   );
@@ -41,23 +45,21 @@ export default function DetailsScreen() {
   const title = data?.title ?? 'Book Details';
   const author = data?.authorNames?.join(', ') || 'Unknown author';
   const coverId = data?.covers?.[0];
-  const coverUrl = coverId
-    ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
-    : null;
+  const coverUrl = getBookCoverUrl(coverId, 'L');
   const description =
     typeof data?.description === 'string'
       ? data.description
       : data?.description?.value;
   const subjects = (data?.subjects ?? []).slice(0, 8);
 
-  // Resolve publish year: prefer API date, fall back to saved favourite entry
+  // publish year from the work API, falling back to the saved favourite
   const publishYear = useMemo(() => {
     const fromApi = data?.first_publish_date?.match(/\d{4}/)?.[0];
     if (fromApi) return parseInt(fromApi, 10);
     return favouriteItem?.first_publish_year;
   }, [data?.first_publish_date, favouriteItem?.first_publish_year]);
 
-  const handleToggleFavourite = () => {
+  const handleToggleFavourite = useCallback(() => {
     const book: FavouriteBook = {
       key: bookId,
       title,
@@ -66,10 +68,24 @@ export default function DetailsScreen() {
       first_publish_year: publishYear,
     };
     dispatch(toggleFavourite(book));
-  };
+  }, [dispatch, bookId, title, data?.authorNames, coverId, publishYear]);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+    <View style={styles.root}>
+      <Image
+        source={require('../../../assets/images/background.jpeg')}
+        style={[StyleSheet.absoluteFill, styles.backdropImage]}
+        resizeMode="cover"
+        blurRadius={50}
+        accessibilityIgnoresInvertColors
+      />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          theme.isDark ? styles.backdropOverlayDark : styles.backdropOverlayLight,
+        ]}
+      />
+    <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerButton}>
@@ -82,11 +98,14 @@ export default function DetailsScreen() {
         </Text>
         <TouchableOpacity
           onPress={handleToggleFavourite}
-          style={styles.headerButton}>
-          <Ionicons
-            name={isFavourite ? 'heart' : 'heart-outline'}
-            size={22}
-            color={isFavourite ? palette.terracotta600 : theme.colors.textMuted}
+          style={[
+            styles.headerButton,
+            isFavourite && styles.headerFavActive,
+          ]}>
+          <Icon
+            name="heart"
+            size={20}
+            color={isFavourite ? palette.white : theme.colors.textMuted}
           />
         </TouchableOpacity>
       </View>
@@ -122,7 +141,7 @@ export default function DetailsScreen() {
                 source={{ uri: coverUrl }}
                 style={[
                   styles.cover,
-                  { backgroundColor: theme.isDark ? '#3A2F28' : '#E8DCB9' },
+                  theme.isDark ? styles.coverDarkBg : styles.coverLightBg,
                 ]}
                 resizeMode="cover"
               />
@@ -161,21 +180,25 @@ export default function DetailsScreen() {
             style={[
               styles.favouriteButton,
               {
-                backgroundColor: isFavourite ? theme.colors.primaryLight : theme.colors.surface,
+                backgroundColor: isFavourite
+                  ? palette.terracotta600
+                  : theme.colors.surface,
                 borderColor: isFavourite ? palette.terracotta600 : theme.colors.border,
               },
             ]}
             onPress={handleToggleFavourite}
             activeOpacity={0.85}>
-            <Ionicons
-              name={isFavourite ? 'heart' : 'heart-outline'}
+            <Icon
+              name="heart"
               size={17}
-              color={isFavourite ? palette.terracotta600 : theme.colors.textSecondary}
+              color={isFavourite ? palette.white : theme.colors.textSecondary}
             />
             <Text
               style={[
                 styles.favouriteText,
-                { color: isFavourite ? palette.terracotta600 : theme.colors.textSecondary },
+                isFavourite
+                  ? styles.favouriteTextActive
+                  : { color: theme.colors.textSecondary },
               ]}>
               {isFavourite ? 'Saved to Favourites' : 'Add to Favourites'}
             </Text>
@@ -215,11 +238,19 @@ export default function DetailsScreen() {
         </ScrollView>
       )}
     </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  root: { flex: 1 },
+  backdropImage: {
+    width: '100%',
+    height: '100%',
+  },
+  backdropOverlayDark: { backgroundColor: 'rgba(34, 21, 14, 0.82)' },
+  backdropOverlayLight: { backgroundColor: 'rgba(251, 246, 238, 0.78)' },
+  container: { flex: 1, backgroundColor: 'transparent' },
 
   // Header
   header: {
@@ -230,7 +261,17 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  headerButton: { width: 40, alignItems: 'center' },
+  headerButton: {
+    width: 44,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerFavActive: {
+    backgroundColor: palette.terracotta600,
+    borderRadius: 22,
+  },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '700', textAlign: 'center' },
 
   // States
@@ -251,13 +292,14 @@ const styles = StyleSheet.create({
     width: 170,
     height: 250,
     borderRadius: 14,
-    backgroundColor: '#E8DCB9',
     shadowColor: '#2C221E',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
     elevation: 5,
   },
+  coverLightBg: { backgroundColor: '#E8DCB9' },
+  coverDarkBg: { backgroundColor: '#3A2F28' },
   coverPlaceholder: {
     width: 170,
     height: 250,
@@ -288,6 +330,7 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   favouriteText: { fontSize: 15, fontWeight: '700' },
+  favouriteTextActive: { color: palette.white },
 
   // Sections
   section: { marginBottom: 20 },

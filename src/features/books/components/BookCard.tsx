@@ -1,24 +1,33 @@
-import React from 'react';
+import React, { memo, useCallback, useMemo } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { BookDoc } from '../booksTypes';
+import { getBookCoverUrl } from '../searchUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch } from '../../../store/store';
 import { toggleFavourite, isFavouriteSelector } from '../../favourites/favouritesSlice';
 
 interface BookCardProps {
   book: BookDoc;
-  onPress: () => void;
+  onPress: (book: BookDoc) => void;
 }
 
-export default function BookCard({ book, onPress }: BookCardProps) {
+function BookCard({ book, onPress }: BookCardProps) {
   const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
-  const isFavourite = useSelector(isFavouriteSelector(book.key));
+  const selectIsFavourite = useMemo(
+    () => isFavouriteSelector(book.key),
+    [book.key]
+  );
+  const isFavourite = useSelector(selectIsFavourite);
 
-  const handleToggleFavourite = () => {
+  const handlePress = useCallback(() => {
+    onPress(book);
+  }, [onPress, book]);
+
+  const handleToggleFavourite = useCallback(() => {
     dispatch(
       toggleFavourite({
         key: book.key,
@@ -28,11 +37,10 @@ export default function BookCard({ book, onPress }: BookCardProps) {
         first_publish_year: book.first_publish_year,
       })
     );
-  };
+  }, [dispatch, book]);
+
   const author = book.author_name?.slice(0, 2).join(', ') || 'Unknown author';
-  const coverUrl = book.cover_i
-    ? `https://covers.openlibrary.org/b/id/${book.cover_i}-L.jpg`
-    : null;
+  const coverUrl = getBookCoverUrl(book.cover_i, 'M');
 
   return (
     <TouchableOpacity
@@ -43,7 +51,7 @@ export default function BookCard({ book, onPress }: BookCardProps) {
           borderColor: theme.colors.border,
         },
       ]}
-      onPress={onPress}
+      onPress={handlePress}
       activeOpacity={0.85}>
       {/* Cover */}
       <View style={styles.coverWrap}>
@@ -52,7 +60,7 @@ export default function BookCard({ book, onPress }: BookCardProps) {
             source={{ uri: coverUrl }}
             style={[
               styles.cover,
-              { backgroundColor: theme.isDark ? '#3A2F28' : '#E8DCB9' },
+              theme.isDark ? styles.coverDarkBg : styles.coverLightBg,
             ]}
             resizeMode="cover"
           />
@@ -64,14 +72,14 @@ export default function BookCard({ book, onPress }: BookCardProps) {
         <TouchableOpacity
           style={[
             styles.badge,
-            { backgroundColor: isFavourite ? palette.terracotta600 : 'rgba(250,247,242,0.9)' },
+            isFavourite ? styles.badgeActive : styles.badgeInactive,
           ]}
           onPress={handleToggleFavourite}
           activeOpacity={0.8}>
           <Icon
             name="heart"
             size={13}
-            color={isFavourite ? '#FFFFFF' : theme.colors.textMuted}
+            color={isFavourite ? palette.white : theme.colors.textMuted}
           />
         </TouchableOpacity>
       </View>
@@ -79,7 +87,7 @@ export default function BookCard({ book, onPress }: BookCardProps) {
       {/* Info */}
       <View style={styles.info}>
         <Text style={[styles.title, { color: theme.colors.textPrimary }]} numberOfLines={2}>
-          {book.title}
+          {book.title || 'Untitled'}
         </Text>
         <Text style={[styles.author, { color: theme.colors.textSecondary }]} numberOfLines={1}>
           {author}
@@ -93,6 +101,8 @@ export default function BookCard({ book, onPress }: BookCardProps) {
     </TouchableOpacity>
   );
 }
+
+export default memo(BookCard);
 
 const styles = StyleSheet.create({
   card: {
@@ -112,8 +122,9 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 0.68,
     borderRadius: 12,
-    backgroundColor: '#E8DCB9',
   },
+  coverLightBg: { backgroundColor: '#E8DCB9' },
+  coverDarkBg: { backgroundColor: '#3A2F28' },
   coverPlaceholder: {
     width: '100%',
     aspectRatio: 0.68,
@@ -131,6 +142,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badgeActive: { backgroundColor: palette.terracotta600 },
+  badgeInactive: { backgroundColor: 'rgba(250,247,242,0.9)' },
   info: { marginTop: 10 },
   title: { fontSize: 14, fontWeight: '700', lineHeight: 19, minHeight: 38 },
   author: { fontSize: 12, marginTop: 3 },

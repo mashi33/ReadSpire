@@ -107,7 +107,8 @@ export default function LoginForm({ onSubmit, isLoading }: LoginFormProps) {
               />
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
-                style={styles.eyeButton}>
+                style={styles.eyeButton}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Icon
                   name={showPassword ? 'eye-off' : 'eye'}
                   size={18}

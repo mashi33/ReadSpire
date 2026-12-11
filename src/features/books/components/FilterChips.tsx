@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { ScrollView, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
@@ -10,7 +10,7 @@ interface FilterChipsProps {
   onSelect: (id: string) => void;
 }
 
-export default function FilterChips({ categories, activeId, onSelect }: FilterChipsProps) {
+function FilterChips({ categories, activeId, onSelect }: FilterChipsProps) {
   const theme = useTheme();
 
   return (
@@ -35,7 +35,7 @@ export default function FilterChips({ categories, activeId, onSelect }: FilterCh
             <Text
               style={[
                 styles.chipText,
-                { color: isActive ? '#FFFFFF' : theme.colors.textPrimary },
+                isActive ? styles.chipTextActive : { color: theme.colors.textPrimary },
               ]}>
               {cat.label}
             </Text>
@@ -46,13 +46,19 @@ export default function FilterChips({ categories, activeId, onSelect }: FilterCh
   );
 }
 
+export default memo(FilterChips);
+
 const styles = StyleSheet.create({
   row: { gap: 10, paddingRight: 8 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1.3,
     borderRadius: 20,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    minHeight: 44,
   },
   chipText: { fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: palette.white },
 });

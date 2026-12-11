@@ -19,6 +19,8 @@ export interface BookSearchResponse {
 export interface BookSearchArgs {
   query: string;
   limit?: number;
+  page?: number; // 1-based page for paginated loading
+  sort?: string; // optional Open Library sort (e.g. 'editions' for fast browse)
 }
 
 // Category filter chips — each maps to an Open Library search keyword
@@ -29,10 +31,15 @@ export interface BookCategory {
 }
 
 export const bookCategories: BookCategory[] = [
-  { id: 'all', label: 'All', query: 'books' },
+  // 'All' has no keyword — it searches the whole catalog, i.e. the
+  // deduplicated union of every category chip's result set
+  { id: 'all', label: 'All', query: '' },
   { id: 'fiction', label: 'Fiction', query: 'fiction' },
   { id: 'classics', label: 'Classics', query: 'classic' },
   { id: 'mystery', label: 'Mystery & Thriller', query: 'mystery' },
+  { id: 'shortstory', label: 'Short Story', query: 'short story' },
+  { id: 'novel', label: 'Novel', query: 'novel' },
+  { id: 'translations', label: 'Translations', query: 'translation' },
   { id: 'scifi', label: 'Sci-Fi & Fantasy', query: 'science_fiction' },
   { id: 'romance', label: 'Romance', query: 'romance' },
   { id: 'history', label: 'History & Biography', query: 'history' },
