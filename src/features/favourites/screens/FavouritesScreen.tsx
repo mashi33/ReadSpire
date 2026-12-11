@@ -20,6 +20,7 @@ import { AppTheme } from '../../../constants/theme';
 import { RootState, AppDispatch } from '../../../store/store';
 import { RootStackParamList, MainTabParamList } from '../../../navigation/types';
 import { toggleFavourite, FavouriteBook } from '../favouritesSlice';
+import { getBookCoverUrl } from '../../books/searchUtils';
 import EmptyState from '../../../components/EmptyState';
 
 type FavouritesNavigationProp = CompositeNavigationProp<
@@ -35,9 +36,7 @@ interface FavouriteCardProps {
 }
 
 function FavouriteCard({ item, theme, onPress, onRemove }: FavouriteCardProps) {
-  const coverUrl = item.cover_i
-    ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg`
-    : null;
+  const coverUrl = getBookCoverUrl(item.cover_i, 'M');
 
   return (
     <Pressable
@@ -49,7 +48,7 @@ function FavouriteCard({ item, theme, onPress, onRemove }: FavouriteCardProps) {
       {coverUrl ? (
         <Image
           source={{ uri: coverUrl }}
-          style={[styles.cover, { backgroundColor: theme.isDark ? '#3A2F28' : '#E8DCB9' }]}
+          style={[styles.cover, theme.isDark ? styles.coverDarkBg : styles.coverLightBg]}
           resizeMode="cover"
         />
       ) : (
@@ -177,8 +176,9 @@ const styles = StyleSheet.create({
     height: 128,
     borderRadius: 10,
     overflow: 'hidden',
-    backgroundColor: '#E8DCB9',
   },
+  coverLightBg: { backgroundColor: '#E8DCB9' },
+  coverDarkBg: { backgroundColor: '#3A2F28' },
   coverPlaceholder: {
     width: 96,
     height: 128,

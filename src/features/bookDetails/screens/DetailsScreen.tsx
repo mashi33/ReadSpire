@@ -1,9 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   Image,
-  ImageBackground,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -18,6 +17,7 @@ import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { RootStackParamList } from '../../../navigation/types';
 import { useGetBookDetailsQuery } from '../../books/booksApi';
+import { getBookCoverUrl } from '../../books/searchUtils';
 import { toggleFavourite, isFavouriteSelector, FavouriteBook } from '../../favourites/favouritesSlice';
 import { RootState, AppDispatch } from '../../../store/store';
 import EmptyState from '../../../components/EmptyState';
@@ -33,7 +33,11 @@ export default function DetailsScreen() {
 
   const { data, isLoading, isError, refetch } = useGetBookDetailsQuery(bookId);
   const dispatch = useDispatch<AppDispatch>();
-  const isFavourite = useSelector(isFavouriteSelector(bookId));
+  const selectIsFavourite = useMemo(
+    () => isFavouriteSelector(bookId),
+    [bookId]
+  );
+  const isFavourite = useSelector(selectIsFavourite);
   const favouriteItem = useSelector((state: RootState) =>
     state.favourites.items.find((item) => item.key === bookId)
   );
@@ -41,9 +45,7 @@ export default function DetailsScreen() {
   const title = data?.title ?? 'Book Details';
   const author = data?.authorNames?.join(', ') || 'Unknown author';
   const coverId = data?.covers?.[0];
-  const coverUrl = coverId
-    ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
-    : null;
+  const coverUrl = getBookCoverUrl(coverId, 'L');
   const description =
     typeof data?.description === 'string'
       ? data.description
@@ -57,7 +59,7 @@ export default function DetailsScreen() {
     return favouriteItem?.first_publish_year;
   }, [data?.first_publish_date, favouriteItem?.first_publish_year]);
 
-  const handleToggleFavourite = () => {
+  const handleToggleFavourite = useCallback(() => {
     const book: FavouriteBook = {
       key: bookId,
       title,
@@ -66,27 +68,24 @@ export default function DetailsScreen() {
       first_publish_year: publishYear,
     };
     dispatch(toggleFavourite(book));
-  };
+  }, [dispatch, bookId, title, data?.authorNames, coverId, publishYear]);
 
   return (
-    <View style={{ flex: 1 }}>
-      <ImageBackground
+    <View style={styles.root}>
+      <Image
         source={require('../../../assets/images/background.jpeg')}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, styles.backdropImage]}
         resizeMode="cover"
         blurRadius={50}
+        accessibilityIgnoresInvertColors
       />
       <View
         style={[
           StyleSheet.absoluteFill,
-          {
-            backgroundColor: theme.isDark
-              ? 'rgba(34, 21, 14, 0.82)'
-              : 'rgba(251, 246, 238, 0.78)',
-          },
+          theme.isDark ? styles.backdropOverlayDark : styles.backdropOverlayLight,
         ]}
       />
-    <SafeAreaView style={[styles.container, { backgroundColor: 'transparent' }]}>
+    <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerButton}>
@@ -101,15 +100,12 @@ export default function DetailsScreen() {
           onPress={handleToggleFavourite}
           style={[
             styles.headerButton,
-            isFavourite && {
-              backgroundColor: palette.terracotta600,
-              borderRadius: 22,
-            },
+            isFavourite && styles.headerFavActive,
           ]}>
           <Icon
             name="heart"
             size={20}
-            color={isFavourite ? '#FFFFFF' : theme.colors.textMuted}
+            color={isFavourite ? palette.white : theme.colors.textMuted}
           />
         </TouchableOpacity>
       </View>
@@ -145,7 +141,7 @@ export default function DetailsScreen() {
                 source={{ uri: coverUrl }}
                 style={[
                   styles.cover,
-                  { backgroundColor: theme.isDark ? '#3A2F28' : '#E8DCB9' },
+                  theme.isDark ? styles.coverDarkBg : styles.coverLightBg,
                 ]}
                 resizeMode="cover"
               />
@@ -195,12 +191,14 @@ export default function DetailsScreen() {
             <Icon
               name="heart"
               size={17}
-              color={isFavourite ? '#FFFFFF' : theme.colors.textSecondary}
+              color={isFavourite ? palette.white : theme.colors.textSecondary}
             />
             <Text
               style={[
                 styles.favouriteText,
-                { color: isFavourite ? '#FFFFFF' : theme.colors.textSecondary },
+                isFavourite
+                  ? styles.favouriteTextActive
+                  : { color: theme.colors.textSecondary },
               ]}>
               {isFavourite ? 'Saved to Favourites' : 'Add to Favourites'}
             </Text>
@@ -245,7 +243,14 @@ export default function DetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  root: { flex: 1 },
+  backdropImage: {
+    width: '100%',
+    height: '100%',
+  },
+  backdropOverlayDark: { backgroundColor: 'rgba(34, 21, 14, 0.82)' },
+  backdropOverlayLight: { backgroundColor: 'rgba(251, 246, 238, 0.78)' },
+  container: { flex: 1, backgroundColor: 'transparent' },
 
   // Header
   header: {
@@ -262,6 +267,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerFavActive: {
+    backgroundColor: palette.terracotta600,
+    borderRadius: 22,
   },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '700', textAlign: 'center' },
 
@@ -283,13 +292,14 @@ const styles = StyleSheet.create({
     width: 170,
     height: 250,
     borderRadius: 14,
-    backgroundColor: '#E8DCB9',
     shadowColor: '#2C221E',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
     elevation: 5,
   },
+  coverLightBg: { backgroundColor: '#E8DCB9' },
+  coverDarkBg: { backgroundColor: '#3A2F28' },
   coverPlaceholder: {
     width: 170,
     height: 250,
@@ -320,6 +330,7 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   favouriteText: { fontSize: 15, fontWeight: '700' },
+  favouriteTextActive: { color: palette.white },
 
   // Sections
   section: { marginBottom: 20 },

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme } from '../../../utils/useTheme';
@@ -10,7 +10,7 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-export default function SearchBar({
+function SearchBar({
   value,
   onChangeText,
   onSubmit,
@@ -50,6 +50,8 @@ export default function SearchBar({
     </View>
   );
 }
+
+export default memo(SearchBar);
 
 const styles = StyleSheet.create({
   container: {
