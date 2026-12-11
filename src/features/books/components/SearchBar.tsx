@@ -40,7 +40,10 @@ export default function SearchBar({
         autoCorrect={false}
       />
       {value.length > 0 && (
-        <TouchableOpacity onPress={() => onChangeText('')} style={styles.clearButton}>
+        <TouchableOpacity
+          onPress={() => onChangeText('')}
+          style={styles.clearButton}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Icon name="x" size={16} color={theme.colors.textMuted} />
         </TouchableOpacity>
       )}

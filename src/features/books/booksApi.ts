@@ -8,11 +8,12 @@ export const booksApi = createApi({
   endpoints: (builder) => ({
     // GET https://openlibrary.org/search.json?q=<query>&limit=<n>
     searchBooks: builder.query<BookSearchResponse, BookSearchArgs>({
-      query: ({ query, limit = 10000 }) => ({
+      query: ({ query, limit = 100, page = 1 }) => ({
         url: 'search.json',
         params: {
           q: query,
           limit,
+          page,
           // Fetch only the fields the UI renders
           fields:
             'key,title,author_name,cover_i,first_publish_year,edition_count,subject',

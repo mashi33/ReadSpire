@@ -19,6 +19,7 @@ export interface BookSearchResponse {
 export interface BookSearchArgs {
   query: string;
   limit?: number;
+  page?: number; // 1-based page for paginated loading
 }
 
 // Category filter chips — each maps to an Open Library search keyword

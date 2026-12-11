@@ -13,7 +13,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { RootStackParamList } from '../../../navigation/types';
@@ -50,7 +49,7 @@ export default function DetailsScreen() {
       : data?.description?.value;
   const subjects = (data?.subjects ?? []).slice(0, 8);
 
-  // Resolve publish year: prefer API date, fall back to saved favourite entry
+  // publish year from the work API, falling back to the saved favourite
   const publishYear = useMemo(() => {
     const fromApi = data?.first_publish_date?.match(/\d{4}/)?.[0];
     if (fromApi) return parseInt(fromApi, 10);
@@ -83,8 +82,8 @@ export default function DetailsScreen() {
         <TouchableOpacity
           onPress={handleToggleFavourite}
           style={styles.headerButton}>
-          <Ionicons
-            name={isFavourite ? 'heart' : 'heart-outline'}
+          <Icon
+            name="heart"
             size={22}
             color={isFavourite ? palette.terracotta600 : theme.colors.textMuted}
           />
@@ -167,8 +166,8 @@ export default function DetailsScreen() {
             ]}
             onPress={handleToggleFavourite}
             activeOpacity={0.85}>
-            <Ionicons
-              name={isFavourite ? 'heart' : 'heart-outline'}
+            <Icon
+              name="heart"
               size={17}
               color={isFavourite ? palette.terracotta600 : theme.colors.textSecondary}
             />
@@ -230,7 +229,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  headerButton: { width: 40, alignItems: 'center' },
+  headerButton: {
+    width: 44,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '700', textAlign: 'center' },
 
   // States

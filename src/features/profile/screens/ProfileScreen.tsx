@@ -61,9 +61,12 @@ export default function ProfileScreen() {
 
           {/* Reading level / streak badge */}
           <View style={[styles.badge, { backgroundColor: theme.colors.primaryLight }]}>
-            <Text style={[styles.badgeText, { color: theme.colors.primary }]}>
-              🔥 7-Day Reading Streak · Avid Reader
-            </Text>
+            <View style={styles.badgeContent}>
+              <Icon name="zap" size={13} color={theme.colors.primary} />
+              <Text style={[styles.badgeText, { color: theme.colors.primary }]}>
+                7-Day Reading Streak · Avid Reader
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -238,6 +241,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
   },
+  badgeContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badgeText: { fontSize: 13, fontWeight: '700' },
 
   // Cards (glassmorphic)

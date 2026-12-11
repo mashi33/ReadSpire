@@ -60,12 +60,47 @@ export default function HomeScreen() {
     return parts.join(' ').trim() || 'books';
   }, [debouncedQuery, activeCategory]);
 
+  const [page, setPage] = useState(1);
+  const [allBooks, setAllBooks] = useState<BookDoc[]>([]);
+  const [numFound, setNumFound] = useState(0);
+
   const { data, isLoading, isError, refetch, isFetching } = useSearchBooksQuery({
     query: apiQuery,
     limit: 100,
+    page,
   });
 
-  const books = useMemo(() => data?.docs ?? [], [data]);
+  // Reset accumulated results whenever the search/category query changes
+  useEffect(() => {
+    setPage(1);
+    setAllBooks([]);
+    setNumFound(0);
+  }, [apiQuery]);
+
+  // Append each fetched page, deduplicating by work key
+  useEffect(() => {
+    if (!data?.docs) return;
+    setNumFound(data.numFound);
+    setAllBooks((prev) => {
+      if (page === 1) {
+        const seen = new Set<string>();
+        return data.docs.filter((b) => {
+          if (seen.has(b.key)) return false;
+          seen.add(b.key);
+          return true;
+        });
+      }
+      const seen = new Set(prev.map((b) => b.key));
+      return [...prev, ...data.docs.filter((b) => !seen.has(b.key))];
+    });
+  }, [data, page]);
+
+  const books = allBooks;
+  const hasMore = books.length < numFound;
+
+  const loadMore = () => {
+    if (!isFetching && hasMore) setPage((p) => p + 1);
+  };
 
   const displayName =
     user?.firstName && user?.lastName
@@ -77,9 +112,7 @@ export default function HomeScreen() {
     hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   const handleBookPress = (book: BookDoc) => {
-    navigation.navigate('BookDetails', {
-      bookId: book.key,
-    });
+    navigation.navigate('BookDetails', { bookId: book.key });
   };
 
   const renderBook = ({ item }: { item: BookDoc }) => (
@@ -103,7 +136,11 @@ export default function HomeScreen() {
               {displayName}
             </Text>
           </View>
-          <TouchableOpacity onPress={() => navigation.navigate('Profile')} activeOpacity={0.8}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Profile')}
+            activeOpacity={0.8}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.avatarTouch}>
             <Avatar uri={user?.image} size={40} />
           </TouchableOpacity>
         </View>
@@ -164,7 +201,7 @@ export default function HomeScreen() {
             <Text
               style={[styles.countText, { color: theme.colors.textSecondary }]}
               numberOfLines={1}>
-              {data?.numFound.toLocaleString() ?? 0} books found
+              {numFound.toLocaleString()} books found
             </Text>
           </View>
           <FlatList
@@ -175,6 +212,16 @@ export default function HomeScreen() {
             columnWrapperStyle={styles.columnWrapper}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={
+              isFetching && books.length > 0 ? (
+                <ActivityIndicator
+                  style={styles.loadingMore}
+                  color={theme.colors.primary}
+                />
+              ) : undefined
+            }
           />
         </>
       )}
@@ -186,6 +233,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
 
   // Top bar
+  avatarTouch: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -246,4 +294,5 @@ const styles = StyleSheet.create({
   // Grid
   columnWrapper: { justifyContent: 'space-between' },
   listContent: { padding: 14, paddingBottom: 24 },
+  loadingMore: { marginVertical: 16 },
 });

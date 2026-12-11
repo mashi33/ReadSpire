@@ -79,7 +79,7 @@ export default function BookCard({ book, onPress }: BookCardProps) {
       {/* Info */}
       <View style={styles.info}>
         <Text style={[styles.title, { color: theme.colors.textPrimary }]} numberOfLines={2}>
-          {book.title}
+          {book.title || 'Untitled'}
         </Text>
         <Text style={[styles.author, { color: theme.colors.textSecondary }]} numberOfLines={1}>
           {author}

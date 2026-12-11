@@ -147,7 +147,8 @@ export default function RegisterForm({ onSubmit, isLoading }: RegisterFormProps)
               />
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
-                style={styles.eyeButton}>
+                style={styles.eyeButton}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Icon
                   name={showPassword ? 'eye-off' : 'eye'}
                   size={18}

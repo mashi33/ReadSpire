@@ -98,7 +98,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               {/* Decorative Divider */}
               <View style={styles.dividerContainer}>
                 <View style={[styles.dividerLine, { backgroundColor: theme.colors.border }]} />
-                <Text style={[styles.dividerStar, { color: theme.colors.primary }]}>✦</Text>
+                <Icon
+                  name="star"
+                  size={10}
+                  color={theme.colors.primary}
+                  style={styles.dividerStar}
+                />
                 <View style={[styles.dividerLine, { backgroundColor: theme.colors.border }]} />
               </View>
 
@@ -253,10 +258,7 @@ const styles = StyleSheet.create({
 
   dividerLine: { flex: 1, height: 1 },
 
-  dividerStar: {
-    fontSize: 16,
-    marginHorizontal: 13,
-  },
+  dividerStar: { marginHorizontal: 13 },
 
   // Main heading
   welcomeHeading: {
