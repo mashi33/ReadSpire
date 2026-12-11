@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
 
 interface SearchBarProps {
   value: string;
@@ -16,7 +16,7 @@ export default function SearchBar({
   onSubmit,
   placeholder = 'Search books or authors...',
 }: SearchBarProps) {
-  const theme = lightTheme;
+  const theme = useTheme();
 
   return (
     <View

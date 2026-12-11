@@ -2,17 +2,19 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   Switch,
   StyleSheet,
   ScrollView,
 } from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
+import { toggleDarkMode } from '../../theme/themeSlice';
+import Avatar from '../../../components/Avatar';
 import { palette } from '../../../constants/colors';
 import { logout } from '../../auth/authSlice';
 import { RootState, AppDispatch } from '../../../store/store';
@@ -21,13 +23,14 @@ import { MainTabParamList } from '../../../navigation/types';
 type ProfileNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Profile'>;
 
 export default function ProfileScreen() {
-  const theme = lightTheme;
+  const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const navigation = useNavigation<ProfileNavigationProp>();
   const { user } = useSelector((state: RootState) => state.auth);
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [selectedTheme, setSelectedTheme] = useState<'light' | 'dark'>('light');
+  const isDark = useSelector((state: RootState) => state.theme.isDark);
+  const selectedTheme = isDark ? 'dark' : 'light';
 
   const displayName =
     user?.firstName && user?.lastName
@@ -47,13 +50,7 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Avatar / Header */}
         <View style={styles.headerSection}>
-          {user?.image ? (
-            <Image source={{ uri: user.image }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatarFallback, { backgroundColor: theme.colors.primaryLight }]}>
-              <Text style={styles.avatarFallbackText}>📖</Text>
-            </View>
-          )}
+          <Avatar uri={user?.image} size={96} />
 
           <Text style={[styles.displayName, { color: theme.colors.textPrimary }]}>
             {displayName}
@@ -75,7 +72,7 @@ export default function ProfileScreen() {
           style={[
             styles.card,
             {
-              backgroundColor: 'rgba(255, 255, 255, 0.55)',
+              backgroundColor: theme.colors.surface,
               borderColor: theme.colors.border,
             },
           ]}>
@@ -111,7 +108,7 @@ export default function ProfileScreen() {
           style={[
             styles.card,
             {
-              backgroundColor: 'rgba(255, 255, 255, 0.55)',
+              backgroundColor: theme.colors.surface,
               borderColor: theme.colors.border,
             },
           ]}>
@@ -134,29 +131,43 @@ export default function ProfileScreen() {
                     backgroundColor:
                       selectedTheme === mode
                         ? theme.colors.primary
-                        : 'rgba(255, 255, 255, 0.6)',
+                        : theme.colors.surface,
                   },
                 ]}
-                onPress={() => setSelectedTheme(mode)}>
-                <Text
-                  style={[
-                    styles.themePillText,
-                    {
-                      color:
-                        selectedTheme === mode ? '#FFFFFF' : theme.colors.textPrimary,
-                    },
-                  ]}>
-                  {mode === 'light' ? '☀️ Light' : '🌙 Dark'}
-                </Text>
+                onPress={() => {
+                  if ((mode === 'dark') !== isDark) dispatch(toggleDarkMode());
+                }}>
+                <View style={styles.themePillContent}>
+                  <Icon
+                    name={mode === 'light' ? 'sun' : 'moon'}
+                    size={13}
+                    color={
+                      selectedTheme === mode ? '#FFFFFF' : theme.colors.textPrimary
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.themePillText,
+                      {
+                        color:
+                          selectedTheme === mode ? '#FFFFFF' : theme.colors.textPrimary,
+                      },
+                    ]}>
+                    {mode === 'light' ? 'Light' : 'Dark'}
+                  </Text>
+                </View>
               </TouchableOpacity>
             ))}
           </View>
 
           {/* Notifications toggle */}
           <View style={styles.preferenceRow}>
-            <Text style={[styles.preferenceLabel, { color: theme.colors.textPrimary }]}>
-              🔔 Reading Reminders
-            </Text>
+            <View style={styles.preferenceLabelRow}>
+              <Icon name="bell" size={15} color={theme.colors.primary} />
+              <Text style={[styles.preferenceLabel, { color: theme.colors.textPrimary }]}>
+                Reading Reminders
+              </Text>
+            </View>
             <Switch
               value={notificationsEnabled}
               onValueChange={setNotificationsEnabled}
@@ -170,9 +181,12 @@ export default function ProfileScreen() {
             style={[styles.preferenceRow, styles.favouritesRow]}
             onPress={goToFavourites}
             activeOpacity={0.7}>
-            <Text style={[styles.preferenceLabel, { color: theme.colors.textPrimary }]}>
-              ❤️ Saved Favorites
-            </Text>
+            <View style={styles.preferenceLabelRow}>
+              <Icon name="heart" size={15} color={theme.colors.primary} />
+              <Text style={[styles.preferenceLabel, { color: theme.colors.textPrimary }]}>
+                Saved Favorites
+              </Text>
+            </View>
             <Text style={{ color: theme.colors.primary, fontSize: 18 }}>›</Text>
           </TouchableOpacity>
         </View>
@@ -182,7 +196,10 @@ export default function ProfileScreen() {
           style={[styles.signOutButton, { borderColor: theme.colors.error }]}
           onPress={handleSignOut}
           activeOpacity={0.8}>
-          <Text style={[styles.signOutText, { color: theme.colors.error }]}>Sign Out</Text>
+          <View style={styles.signOutContent}>
+            <Icon name="log-out" size={17} color={theme.colors.error} />
+            <Text style={[styles.signOutText, { color: theme.colors.error }]}>Sign Out</Text>
+          </View>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -259,7 +276,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
   },
+  themePillContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   themePillText: { fontSize: 14, fontWeight: '600' },
+  preferenceLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   preferenceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -279,5 +298,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 4,
   },
+  signOutContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   signOutText: { fontSize: 16, fontWeight: '700' },
 });

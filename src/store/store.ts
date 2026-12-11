@@ -1,12 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '../features/auth/authSlice';
 import favouritesReducer from '../features/favourites/favouritesSlice';
+import themeReducer from '../features/theme/themeSlice';
 import { booksApi } from '../features/books/booksApi';
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     favourites: favouritesReducer,
+    theme: themeReducer,
     [booksApi.reducerPath]: booksApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>

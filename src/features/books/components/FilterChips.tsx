@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { BookCategory } from '../booksTypes';
 
@@ -11,7 +11,7 @@ interface FilterChipsProps {
 }
 
 export default function FilterChips({ categories, activeId, onSelect }: FilterChipsProps) {
-  const theme = lightTheme;
+  const theme = useTheme();
 
   return (
     <ScrollView

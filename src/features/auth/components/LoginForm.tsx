@@ -9,8 +9,9 @@ import {
 } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Icon from 'react-native-vector-icons/Feather';
 import { loginSchema, LoginFormData } from '../authValidation';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
 
 interface LoginFormProps {
   onSubmit: (data: LoginFormData) => void;
@@ -18,7 +19,7 @@ interface LoginFormProps {
 }
 
 export default function LoginForm({ onSubmit, isLoading }: LoginFormProps) {
-  const theme = lightTheme;
+  const theme = useTheme();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -47,7 +48,12 @@ export default function LoginForm({ onSubmit, isLoading }: LoginFormProps) {
                   borderColor: errors.username ? theme.colors.error : theme.colors.border,
                 },
               ]}>
-              <Text style={styles.inputIcon}>👤</Text>
+              <Icon
+                name="user"
+                size={17}
+                color={theme.colors.textMuted}
+                style={styles.inputIcon}
+              />
               <TextInput
                 style={[styles.input, { color: theme.colors.textPrimary }]}
                 placeholder="e.g. emilys"
@@ -83,7 +89,12 @@ export default function LoginForm({ onSubmit, isLoading }: LoginFormProps) {
                   borderColor: errors.password ? theme.colors.error : theme.colors.border,
                 },
               ]}>
-              <Text style={styles.inputIcon}>🔒</Text>
+              <Icon
+                name="lock"
+                size={17}
+                color={theme.colors.textMuted}
+                style={styles.inputIcon}
+              />
               <TextInput
                 style={[styles.input, { color: theme.colors.textPrimary }]}
                 placeholder="Enter your password"
@@ -97,7 +108,11 @@ export default function LoginForm({ onSubmit, isLoading }: LoginFormProps) {
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
                 style={styles.eyeButton}>
-                <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁️'}</Text>
+                <Icon
+                  name={showPassword ? 'eye-off' : 'eye'}
+                  size={18}
+                  color={theme.colors.textMuted}
+                />
               </TouchableOpacity>
             </View>
           )}
@@ -143,10 +158,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
   },
-  inputIcon: { fontSize: 16, marginRight: 10 },
+  inputIcon: { marginRight: 10 },
   input: { flex: 1, fontSize: 16, height: '100%' },
   eyeButton: { padding: 6 },
-  eyeText: { fontSize: 16 },
   errorText: { fontSize: 12, marginTop: 6 },
   button: {
     height: 54,

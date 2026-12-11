@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
-import { lightTheme } from '../../../constants/theme';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { RootStackParamList } from '../../../navigation/types';
 import { useGetBookDetailsQuery } from '../../books/booksApi';
@@ -25,7 +26,7 @@ type DetailsRouteProp = RouteProp<RootStackParamList, 'BookDetails'>;
 type DetailsNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function DetailsScreen() {
-  const theme = lightTheme;
+  const theme = useTheme();
   const route = useRoute<DetailsRouteProp>();
   const navigation = useNavigation<DetailsNavigationProp>();
   const { bookId } = route.params;
@@ -33,6 +34,9 @@ export default function DetailsScreen() {
   const { data, isLoading, isError, refetch } = useGetBookDetailsQuery(bookId);
   const dispatch = useDispatch<AppDispatch>();
   const isFavourite = useSelector(isFavouriteSelector(bookId));
+  const favouriteItem = useSelector((state: RootState) =>
+    state.favourites.items.find((item) => item.key === bookId)
+  );
 
   const title = data?.title ?? 'Book Details';
   const author = data?.authorNames?.join(', ') || 'Unknown author';
@@ -46,12 +50,20 @@ export default function DetailsScreen() {
       : data?.description?.value;
   const subjects = (data?.subjects ?? []).slice(0, 8);
 
+  // Resolve publish year: prefer API date, fall back to saved favourite entry
+  const publishYear = useMemo(() => {
+    const fromApi = data?.first_publish_date?.match(/\d{4}/)?.[0];
+    if (fromApi) return parseInt(fromApi, 10);
+    return favouriteItem?.first_publish_year;
+  }, [data?.first_publish_date, favouriteItem?.first_publish_year]);
+
   const handleToggleFavourite = () => {
     const book: FavouriteBook = {
       key: bookId,
       title,
       author_name: data?.authorNames,
       cover_i: coverId,
+      first_publish_year: publishYear,
     };
     dispatch(toggleFavourite(book));
   };
@@ -71,8 +83,8 @@ export default function DetailsScreen() {
         <TouchableOpacity
           onPress={handleToggleFavourite}
           style={styles.headerButton}>
-          <Icon
-            name="heart"
+          <Ionicons
+            name={isFavourite ? 'heart' : 'heart-outline'}
             size={22}
             color={isFavourite ? palette.terracotta600 : theme.colors.textMuted}
           />
@@ -90,7 +102,7 @@ export default function DetailsScreen() {
       ) : isError ? (
         <View style={styles.centerState}>
           <EmptyState
-            icon="📡"
+            icon="wifi-off"
             title="Couldn't load book details"
             message="Check your internet connection and try again."
           />
@@ -106,7 +118,14 @@ export default function DetailsScreen() {
           {/* Cover */}
           <View style={styles.coverWrap}>
             {coverUrl ? (
-              <Image source={{ uri: coverUrl }} style={styles.cover} resizeMode="cover" />
+              <Image
+                source={{ uri: coverUrl }}
+                style={[
+                  styles.cover,
+                  { backgroundColor: theme.isDark ? '#3A2F28' : '#E8DCB9' },
+                ]}
+                resizeMode="cover"
+              />
             ) : (
               <View
                 style={[
@@ -121,11 +140,18 @@ export default function DetailsScreen() {
           {/* Meta */}
           <Text style={[styles.title, { color: theme.colors.textPrimary }]}>{title}</Text>
           <Text style={[styles.author, { color: theme.colors.primary }]}>{author}</Text>
-          {data?.first_publish_date ? (
+          {publishYear ? (
             <View style={styles.metaRow}>
               <Icon name="calendar" size={14} color={theme.colors.textMuted} />
               <Text style={[styles.metaText, { color: theme.colors.textMuted }]}>
-                First published: {data.first_publish_date}
+                First published: {publishYear}
+              </Text>
+            </View>
+          ) : data?.first_publish_date ? (
+            <View style={styles.metaRow}>
+              <Icon name="calendar" size={14} color={theme.colors.textMuted} />
+              <Text style={[styles.metaText, { color: theme.colors.textMuted }]}>
+                {data.first_publish_date}
               </Text>
             </View>
           ) : null}
@@ -141,8 +167,8 @@ export default function DetailsScreen() {
             ]}
             onPress={handleToggleFavourite}
             activeOpacity={0.85}>
-            <Icon
-              name="heart"
+            <Ionicons
+              name={isFavourite ? 'heart' : 'heart-outline'}
               size={17}
               color={isFavourite ? palette.terracotta600 : theme.colors.textSecondary}
             />
