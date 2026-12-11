@@ -41,7 +41,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
 
       <ImageBackground
-        source={require('../../../assets/images/welcome-bg.jpg')}
+        source={require('../../../assets/images/background.jpeg')}
         style={styles.backgroundImage}
         resizeMode="cover"
       >
@@ -71,8 +71,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   width: Math.min(width - 40, 430),
                   paddingVertical: isSmallScreen ? 20 : 26,
                   backgroundColor: theme.isDark
-                    ? 'rgba(38, 32, 29, 0.6)'
-                    : 'rgba(250, 247, 242, 0.16)',
+                    ? 'rgba(38, 32, 29, 0.72)'
+                    : 'rgba(255, 253, 249, 0.45)',
                   borderColor: theme.isDark
                     ? 'rgba(217, 119, 6, 0.4)'
                     : 'rgba(194, 109, 61, 0.35)',
