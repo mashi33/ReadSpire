@@ -63,11 +63,14 @@ export default function HomeScreen() {
   const [allBooks, setAllBooks] = useState<BookDoc[]>([]);
   const [numFound, setNumFound] = useState(0);
 
-  const { data, isLoading, isError, refetch, isFetching } = useSearchBooksQuery({
-    query: apiQuery,
-    limit: 100,
-    page,
-  });
+  // currentData is only populated for the exact current args — prevents
+  // stale results from a previous search/filter leaking into the new list
+  const { currentData: data, isLoading, isError, refetch, isFetching } =
+    useSearchBooksQuery({
+      query: apiQuery,
+      limit: 100,
+      page,
+    });
 
   // Reset accumulated results whenever the search/category query changes
   useEffect(() => {
@@ -99,6 +102,12 @@ export default function HomeScreen() {
 
   const loadMore = () => {
     if (!isFetching && hasMore) setPage((p) => p + 1);
+  };
+
+  const resetFilters = () => {
+    setSearchText('');
+    setDebouncedQuery('');
+    setActiveCategoryId('all');
   };
 
   const displayName =
@@ -180,11 +189,21 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
       ) : books.length === 0 ? (
-        <EmptyState
-          icon="search"
-          title="No books found"
-          message="Try a different search or category."
-        />
+        <View style={styles.emptyWrap}>
+          <EmptyState
+            icon="search"
+            title="No books found"
+            message="Try a different search or category."
+          />
+          {(searchText.length > 0 || activeCategoryId !== 'all') && (
+            <TouchableOpacity
+              style={[styles.retryButton, { backgroundColor: theme.colors.primary }]}
+              onPress={resetFilters}
+              activeOpacity={0.8}>
+              <Text style={styles.retryText}>Clear search & filters</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       ) : (
         <>
           {/* Fixed count bar — pinned above the grid, never scrolls */}
@@ -286,4 +305,5 @@ const styles = StyleSheet.create({
   columnWrapper: { justifyContent: 'space-between' },
   listContent: { padding: 14, paddingBottom: 24 },
   loadingMore: { marginVertical: 16 },
+  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
