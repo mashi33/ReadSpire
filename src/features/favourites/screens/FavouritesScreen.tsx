@@ -3,6 +3,7 @@ import {
   View,
   Text,
   Image,
+  Pressable,
   TouchableOpacity,
   StyleSheet,
   FlatList,
@@ -13,8 +14,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/Feather';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
+import { AppTheme } from '../../../constants/theme';
 import { RootState, AppDispatch } from '../../../store/store';
 import { RootStackParamList, MainTabParamList } from '../../../navigation/types';
 import { toggleFavourite, FavouriteBook } from '../favouritesSlice';
@@ -25,8 +27,69 @@ type FavouritesNavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
+interface FavouriteCardProps {
+  item: FavouriteBook;
+  theme: AppTheme;
+  onPress: () => void;
+  onRemove: () => void;
+}
+
+function FavouriteCard({ item, theme, onPress, onRemove }: FavouriteCardProps) {
+  const coverUrl = item.cover_i
+    ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg`
+    : null;
+
+  return (
+    <Pressable
+      style={[
+        styles.card,
+        { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+      ]}
+      onPress={onPress}>
+      {coverUrl ? (
+        <Image
+          source={{ uri: coverUrl }}
+          style={[styles.cover, { backgroundColor: theme.isDark ? '#3A2F28' : '#E8DCB9' }]}
+          resizeMode="cover"
+        />
+      ) : (
+        <View
+          style={[styles.coverPlaceholder, { backgroundColor: theme.colors.primaryLight }]}>
+          <Icon name="book" size={34} color={theme.colors.primary} />
+        </View>
+      )}
+      <View style={styles.info}>
+        <Text style={[styles.title, { color: theme.colors.textPrimary }]} numberOfLines={2}>
+          {item.title}
+        </Text>
+        <Text style={[styles.author, { color: theme.colors.textSecondary }]} numberOfLines={1}>
+          {item.author_name?.join(', ') || 'Unknown author'}
+        </Text>
+        {item.first_publish_year ? (
+          <Text style={[styles.year, { color: theme.colors.textMuted }]}>
+            {item.first_publish_year}
+          </Text>
+        ) : null}
+      </View>
+      <TouchableOpacity
+        style={[
+          styles.removeButton,
+          {
+            backgroundColor: `${theme.colors.error}14`,
+            borderColor: `${theme.colors.error}55`,
+          },
+        ]}
+        onPress={onRemove}
+        activeOpacity={0.75}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <Icon name="trash-2" size={16} color={theme.colors.error} />
+      </TouchableOpacity>
+    </Pressable>
+  );
+}
+
 export default function FavouritesScreen() {
-  const theme = lightTheme;
+  const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const navigation = useNavigation<FavouritesNavigationProp>();
   const { items } = useSelector((state: RootState) => state.favourites);
@@ -35,43 +98,14 @@ export default function FavouritesScreen() {
     dispatch(toggleFavourite(book));
   };
 
-  const renderItem = ({ item }: { item: FavouriteBook }) => {
-    const coverUrl = item.cover_i
-      ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg`
-      : null;
-    return (
-      <TouchableOpacity
-        style={[
-          styles.card,
-          { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-        ]}
-        onPress={() => navigation.navigate('BookDetails', { bookId: item.key })}
-        activeOpacity={0.85}>
-        {coverUrl ? (
-          <Image source={{ uri: coverUrl }} style={styles.cover} resizeMode="cover" />
-        ) : (
-          <View
-            style={[styles.coverPlaceholder, { backgroundColor: theme.colors.primaryLight }]}>
-            <Icon name="book" size={26} color={theme.colors.primary} />
-          </View>
-        )}
-        <View style={styles.info}>
-          <Text style={[styles.title, { color: theme.colors.textPrimary }]} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <Text style={[styles.author, { color: theme.colors.textSecondary }]} numberOfLines={1}>
-            {item.author_name?.join(', ') || 'Unknown author'}
-          </Text>
-        </View>
-        <TouchableOpacity
-          style={[styles.removeButton, { borderColor: theme.colors.error }]}
-          onPress={() => handleRemove(item)}
-          activeOpacity={0.8}>
-          <Icon name="trash-2" size={16} color={theme.colors.error} />
-        </TouchableOpacity>
-      </TouchableOpacity>
-    );
-  };
+  const renderItem = ({ item }: { item: FavouriteBook }) => (
+    <FavouriteCard
+      item={item}
+      theme={theme}
+      onPress={() => navigation.navigate('BookDetails', { bookId: item.key })}
+      onRemove={() => handleRemove(item)}
+    />
+  );
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -81,12 +115,18 @@ export default function FavouritesScreen() {
         <Text style={[styles.headerTitle, { color: theme.colors.textPrimary }]}>
           My Favourites
         </Text>
-        <Text style={[styles.count, { color: theme.colors.textMuted }]}>{items.length}</Text>
+        <View
+          style={[
+            styles.countBadge,
+            { backgroundColor: theme.colors.primaryLight },
+          ]}>
+          <Text style={[styles.count, { color: theme.colors.primary }]}>{items.length}</Text>
+        </View>
       </View>
 
       {items.length === 0 ? (
         <EmptyState
-          icon="❤️"
+          icon="heart"
           title="No favorite books saved yet"
           message="Explore and save your reads!"
         />
@@ -114,31 +154,50 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerTitle: { fontSize: 20, fontWeight: '800', flex: 1 },
-  count: { fontSize: 14, fontWeight: '600' },
+  countBadge: {
+    borderRadius: 12,
+    minWidth: 26,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  count: { fontSize: 13, fontWeight: '700' },
   listContent: { padding: 16, paddingBottom: 24 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 12,
-    marginBottom: 12,
+    padding: 18,
+    marginBottom: 16,
   },
-  cover: { width: 52, height: 72, borderRadius: 8, backgroundColor: '#E8DCB9' },
+  cover: {
+    width: 96,
+    height: 128,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: '#E8DCB9',
+  },
   coverPlaceholder: {
-    width: 52,
-    height: 72,
-    borderRadius: 8,
+    width: 96,
+    height: 128,
+    borderRadius: 10,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  info: { flex: 1, marginLeft: 14, justifyContent: 'center' },
-  title: { fontSize: 14, fontWeight: '700', lineHeight: 19, marginBottom: 4 },
-  author: { fontSize: 12 },
+  info: { flex: 1, marginLeft: 18, justifyContent: 'center' },
+  title: { fontSize: 16, fontWeight: '700', lineHeight: 22, marginBottom: 5 },
+  author: { fontSize: 13, marginTop: 2 },
+  year: { fontSize: 12, marginTop: 3 },
   removeButton: {
+    minWidth: 38,
+    minHeight: 38,
     borderWidth: 1,
     borderRadius: 10,
-    padding: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginLeft: 10,
   },
 });

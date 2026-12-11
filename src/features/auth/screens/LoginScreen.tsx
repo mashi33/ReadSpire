@@ -10,7 +10,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { lightTheme } from '../../../constants/theme';
+import Icon from 'react-native-vector-icons/Feather';
+import { useTheme } from '../../../utils/useTheme';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser } from '../authSlice';
 import { RootState, AppDispatch } from '../../../store/store';
@@ -18,7 +19,7 @@ import LoginForm from '../components/LoginForm';
 import { LoginFormData } from '../authValidation';
 
 export default function LoginScreen({ navigation }: any) {
-  const theme = lightTheme;
+  const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const { isLoading, error } = useSelector((state: RootState) => state.auth);
 
@@ -43,7 +44,7 @@ export default function LoginScreen({ navigation }: any) {
           keyboardShouldPersistTaps="handled">
           {/* Logo / Icon */}
           <View style={styles.logoWrap}>
-            <Text style={styles.logoEmoji}>📖</Text>
+            <Icon name="book-open" size={40} color={theme.colors.primary} />
             <Text style={[styles.logoText, { color: theme.colors.primary }]}>ReadSpire</Text>
           </View>
 
@@ -83,7 +84,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1, padding: 24, justifyContent: 'center' },
   logoWrap: { alignItems: 'center', marginBottom: 24 },
-  logoEmoji: { fontSize: 44, marginBottom: 8 },
+
   logoText: { fontSize: 26, fontWeight: '800', letterSpacing: 0.5 },
   title: { fontSize: 26, fontWeight: '700', textAlign: 'center', marginBottom: 6 },
   subtitle: { fontSize: 15, textAlign: 'center', marginBottom: 24, lineHeight: 22 },

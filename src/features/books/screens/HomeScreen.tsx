@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   FlatList,
@@ -14,7 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/Feather';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { RootState } from '../../../store/store';
 import { RootStackParamList, MainTabParamList } from '../../../navigation/types';
@@ -24,6 +23,7 @@ import SearchBar from '../components/SearchBar';
 import FilterChips from '../components/FilterChips';
 import BookCard from '../components/BookCard';
 import EmptyState from '../../../components/EmptyState';
+import Avatar from '../../../components/Avatar';
 
 type HomeNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Home'>,
@@ -33,7 +33,7 @@ type HomeNavigationProp = CompositeNavigationProp<
 const DEBOUNCE_MS = 500;
 
 export default function HomeScreen() {
-  const theme = lightTheme;
+  const theme = useTheme();
   const navigation = useNavigation<HomeNavigationProp>();
   const { user } = useSelector((state: RootState) => state.auth);
 
@@ -60,22 +60,59 @@ export default function HomeScreen() {
     return parts.join(' ').trim() || 'books';
   }, [debouncedQuery, activeCategory]);
 
+  const [page, setPage] = useState(1);
+  const [allBooks, setAllBooks] = useState<BookDoc[]>([]);
+  const [numFound, setNumFound] = useState(0);
+
   const { data, isLoading, isError, refetch, isFetching } = useSearchBooksQuery({
     query: apiQuery,
     limit: 100,
+    page,
   });
 
-  const books = useMemo(() => data?.docs ?? [], [data]);
+  // Reset accumulated results whenever the search/category query changes
+  useEffect(() => {
+    setPage(1);
+    setAllBooks([]);
+    setNumFound(0);
+  }, [apiQuery]);
+
+  // Append each fetched page, deduplicating by work key
+  useEffect(() => {
+    if (!data?.docs) return;
+    setNumFound(data.numFound);
+    setAllBooks((prev) => {
+      if (page === 1) {
+        const seen = new Set<string>();
+        return data.docs.filter((b) => {
+          if (seen.has(b.key)) return false;
+          seen.add(b.key);
+          return true;
+        });
+      }
+      const seen = new Set(prev.map((b) => b.key));
+      return [...prev, ...data.docs.filter((b) => !seen.has(b.key))];
+    });
+  }, [data, page]);
+
+  const books = allBooks;
+  const hasMore = books.length < numFound;
+
+  const loadMore = () => {
+    if (!isFetching && hasMore) setPage((p) => p + 1);
+  };
 
   const displayName =
     user?.firstName && user?.lastName
       ? `${user.firstName} ${user.lastName}`
       : user?.username || 'Reader';
 
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
   const handleBookPress = (book: BookDoc) => {
-    navigation.navigate('BookDetails', {
-      bookId: book.key,
-    });
+    navigation.navigate('BookDetails', { bookId: book.key });
   };
 
   const renderBook = ({ item }: { item: BookDoc }) => (
@@ -83,7 +120,9 @@ export default function HomeScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.container, { backgroundColor: theme.colors.background }]}>
       {/* Top Bar */}
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
@@ -92,19 +131,17 @@ export default function HomeScreen() {
         </View>
         <View style={styles.userRow}>
           <View style={styles.greetingCol}>
-            <Text style={[styles.greeting, { color: theme.colors.textSecondary }]}>Good evening</Text>
+            <Text style={[styles.greeting, { color: theme.colors.textSecondary }]}>{greeting}</Text>
             <Text style={[styles.userName, { color: theme.colors.textPrimary }]} numberOfLines={1}>
               {displayName}
             </Text>
           </View>
-          <TouchableOpacity onPress={() => navigation.navigate('Profile')} activeOpacity={0.8}>
-            {user?.image ? (
-              <Image source={{ uri: user.image }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatarFallback, { backgroundColor: theme.colors.primaryLight }]}>
-                <Icon name="user" size={18} color={theme.colors.primary} />
-              </View>
-            )}
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Profile')}
+            activeOpacity={0.8}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.avatarTouch}>
+            <Avatar uri={user?.image} size={40} />
           </TouchableOpacity>
         </View>
       </View>
@@ -139,7 +176,7 @@ export default function HomeScreen() {
       ) : isError ? (
         <View style={styles.centerState}>
           <EmptyState
-            icon="📡"
+            icon="wifi-off"
             title="Couldn't load books"
             message="Check your internet connection and try again."
           />
@@ -152,25 +189,41 @@ export default function HomeScreen() {
         </View>
       ) : books.length === 0 ? (
         <EmptyState
-          icon="🔍"
+          icon="search"
           title="No books found"
           message="Try a different search or category."
         />
       ) : (
-        <FlatList
-          data={books}
-          keyExtractor={(item) => item.key}
-          renderItem={renderBook}
-          numColumns={2}
-          columnWrapperStyle={styles.columnWrapper}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
-            <Text style={[styles.resultsText, { color: theme.colors.textMuted }]}>
-              {data?.numFound.toLocaleString() ?? 0} books found
+        <>
+          {/* Fixed count bar — pinned above the grid, never scrolls */}
+          <View style={styles.countBar}>
+            <Icon name="book-open" size={15} color={theme.colors.primary} />
+            <Text
+              style={[styles.countText, { color: theme.colors.textSecondary }]}
+              numberOfLines={1}>
+              {numFound.toLocaleString()} books found
             </Text>
-          }
-        />
+          </View>
+          <FlatList
+            data={books}
+            keyExtractor={(item) => item.key}
+            renderItem={renderBook}
+            numColumns={2}
+            columnWrapperStyle={styles.columnWrapper}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={
+              isFetching && books.length > 0 ? (
+                <ActivityIndicator
+                  style={styles.loadingMore}
+                  color={theme.colors.primary}
+                />
+              ) : undefined
+            }
+          />
+        </>
       )}
     </SafeAreaView>
   );
@@ -180,6 +233,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
 
   // Top bar
+  avatarTouch: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -215,7 +269,16 @@ const styles = StyleSheet.create({
   chipsWrap: { paddingHorizontal: 20, paddingTop: 14 },
 
   // Results meta
-  resultsText: { fontSize: 12, paddingHorizontal: 6, paddingBottom: 10 },
+  // Fixed count bar (above the grid, transparent, left-aligned)
+  countBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 7,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  countText: { fontSize: 13, fontWeight: '600', textAlign: 'left' },
 
   // States
   centerState: { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -231,4 +294,5 @@ const styles = StyleSheet.create({
   // Grid
   columnWrapper: { justifyContent: 'space-between' },
   listContent: { padding: 14, paddingBottom: 24 },
+  loadingMore: { marginVertical: 16 },
 });

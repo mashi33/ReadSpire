@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { BookCategory } from '../booksTypes';
 
@@ -11,7 +11,7 @@ interface FilterChipsProps {
 }
 
 export default function FilterChips({ categories, activeId, onSelect }: FilterChipsProps) {
-  const theme = lightTheme;
+  const theme = useTheme();
 
   return (
     <ScrollView
@@ -49,10 +49,13 @@ export default function FilterChips({ categories, activeId, onSelect }: FilterCh
 const styles = StyleSheet.create({
   row: { gap: 10, paddingRight: 8 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1.3,
     borderRadius: 20,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    minHeight: 44,
   },
   chipText: { fontSize: 13, fontWeight: '600' },
 });

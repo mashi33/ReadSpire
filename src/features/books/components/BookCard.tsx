@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { lightTheme } from '../../../constants/theme';
+import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { BookDoc } from '../booksTypes';
 import { useDispatch, useSelector } from 'react-redux';
-import { AppDispatch, RootState } from '../../../store/store';
+import { AppDispatch } from '../../../store/store';
 import { toggleFavourite, isFavouriteSelector } from '../../favourites/favouritesSlice';
 
 interface BookCardProps {
@@ -14,7 +14,7 @@ interface BookCardProps {
 }
 
 export default function BookCard({ book, onPress }: BookCardProps) {
-  const theme = lightTheme;
+  const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const isFavourite = useSelector(isFavouriteSelector(book.key));
 
@@ -25,6 +25,7 @@ export default function BookCard({ book, onPress }: BookCardProps) {
         title: book.title,
         author_name: book.author_name,
         cover_i: book.cover_i,
+        first_publish_year: book.first_publish_year,
       })
     );
   };
@@ -47,7 +48,14 @@ export default function BookCard({ book, onPress }: BookCardProps) {
       {/* Cover */}
       <View style={styles.coverWrap}>
         {coverUrl ? (
-          <Image source={{ uri: coverUrl }} style={styles.cover} resizeMode="cover" />
+          <Image
+            source={{ uri: coverUrl }}
+            style={[
+              styles.cover,
+              { backgroundColor: theme.isDark ? '#3A2F28' : '#E8DCB9' },
+            ]}
+            resizeMode="cover"
+          />
         ) : (
           <View style={[styles.coverPlaceholder, { backgroundColor: theme.colors.primaryLight }]}>
             <Icon name="book" size={34} color={theme.colors.primary} />
@@ -71,7 +79,7 @@ export default function BookCard({ book, onPress }: BookCardProps) {
       {/* Info */}
       <View style={styles.info}>
         <Text style={[styles.title, { color: theme.colors.textPrimary }]} numberOfLines={2}>
-          {book.title}
+          {book.title || 'Untitled'}
         </Text>
         <Text style={[styles.author, { color: theme.colors.textSecondary }]} numberOfLines={1}>
           {author}
