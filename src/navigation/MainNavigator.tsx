@@ -14,7 +14,6 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 interface TabIconProps {
   name: string;
-  focused: boolean;
   color: string;
   size: number;
 }
@@ -22,6 +21,34 @@ interface TabIconProps {
 const TabIcon = ({ name, color, size }: TabIconProps) => (
   <Icon name={name as never} size={size} color={color} />
 );
+
+const renderHomeTabIcon = ({
+  focused,
+  color,
+  size,
+}: {
+  focused: boolean;
+  color: string;
+  size: number;
+}) => <TabIcon name={focused ? 'book' : 'book-open'} color={color} size={size} />;
+
+const renderFavouritesTabIcon = ({
+  color,
+  size,
+}: {
+  focused: boolean;
+  color: string;
+  size: number;
+}) => <TabIcon name="heart" color={color} size={size} />;
+
+const renderProfileTabIcon = ({
+  color,
+  size,
+}: {
+  focused: boolean;
+  color: string;
+  size: number;
+}) => <TabIcon name="user" color={color} size={size} />;
 
 export default function MainNavigator() {
   const theme = useTheme();
@@ -53,14 +80,7 @@ export default function MainNavigator() {
         options={{
           tabBarLabel: 'Home',
           tabBarShowLabel: true,
-          tabBarIcon: ({ focused, color, size }) => (
-            <TabIcon
-              name={focused ? 'book' : 'book-open'}
-              focused={focused}
-              color={color}
-              size={size}
-            />
-          ),
+          tabBarIcon: renderHomeTabIcon,
         }}
       />
       <Tab.Screen
@@ -69,14 +89,7 @@ export default function MainNavigator() {
         options={{
           tabBarLabel: 'Favourites',
           tabBarShowLabel: true,
-          tabBarIcon: ({ focused, color, size }) => (
-            <TabIcon
-              name={focused ? 'heart' : 'heart'}
-              focused={focused}
-              color={color}
-              size={size}
-            />
-          ),
+          tabBarIcon: renderFavouritesTabIcon,
         }}
       />
       <Tab.Screen
@@ -85,14 +98,7 @@ export default function MainNavigator() {
         options={{
           tabBarLabel: 'Profile',
           tabBarShowLabel: true,
-          tabBarIcon: ({ focused, color, size }) => (
-            <TabIcon
-              name={focused ? 'user' : 'user'}
-              focused={focused}
-              color={color}
-              size={size}
-            />
-          ),
+          tabBarIcon: renderProfileTabIcon,
         }}
       />
     </Tab.Navigator>

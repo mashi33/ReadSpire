@@ -1,13 +1,18 @@
 import * as Keychain from 'react-native-keychain';
 
-const KEYCHAIN_TIMEOUT_MS = 5000;
+const KEYCHAIN_TIMEOUT_MS = 3000;
 
-// Timeout guard so a hanging Keychain native call never blocks the promise
-const withTimeout = <T>(promise: Promise<T>): Promise<T | null> =>
-  Promise.race([
-    promise,
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), KEYCHAIN_TIMEOUT_MS)),
+// Timeout guard so a hanging Keychain native call never blocks startup
+const withTimeout = <T>(promise: Promise<T>): Promise<T | null> => {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeoutPromise = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), KEYCHAIN_TIMEOUT_MS);
+  });
+  return Promise.race([
+    promise.finally(() => clearTimeout(timer)),
+    timeoutPromise,
   ]);
+};
 
 // 1. Save the token securely
 export const saveToken = async (token: string): Promise<boolean> => {

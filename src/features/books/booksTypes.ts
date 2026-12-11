@@ -20,6 +20,7 @@ export interface BookSearchArgs {
   query: string;
   limit?: number;
   page?: number; // 1-based page for paginated loading
+  sort?: string; // optional Open Library sort (e.g. 'editions' for fast browse)
 }
 
 // Category filter chips — each maps to an Open Library search keyword

@@ -9,7 +9,6 @@ let storage: ReturnType<typeof createMMKV> | null = null;
 const memoryFallback = new Map<string, string>();
 try {
   storage = createMMKV({ id: 'readspire-favourites' });
-  console.log('[Favourites] MMKV storage initialized (native)');
 } catch (e) {
   storage = null;
   console.warn('[Favourites] MMKV unavailable, using in-memory fallback:', e);
@@ -48,10 +47,7 @@ const initialState: FavouritesState = {
 const loadFromStorage = (): FavouriteBook[] => {
   try {
     const raw = storageGet(STORAGE_KEY);
-    console.log('[Favourites] loadFromStorage raw:', raw ? `${raw.length} chars` : 'null');
-    const items = raw ? (JSON.parse(raw) as FavouriteBook[]) : [];
-    console.log('[Favourites] loaded items:', items.length);
-    return items;
+    return raw ? (JSON.parse(raw) as FavouriteBook[]) : [];
   } catch (e) {
     console.error('[Favourites] loadFromStorage failed:', e);
     return [];
@@ -60,7 +56,6 @@ const loadFromStorage = (): FavouriteBook[] => {
 
 const persistToStorage = (items: FavouriteBook[]) => {
   storageSet(STORAGE_KEY, JSON.stringify(items));
-  console.log('[Favourites] persisted items:', items.length);
 };
 
 // Load saved favourites on app startup

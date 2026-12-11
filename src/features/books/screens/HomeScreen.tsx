@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   StyleSheet,
   FlatList,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
@@ -17,17 +18,26 @@ import { useTheme } from '../../../utils/useTheme';
 import { palette } from '../../../constants/colors';
 import { RootState } from '../../../store/store';
 import { RootStackParamList, MainTabParamList } from '../../../navigation/types';
-import { useSearchBooksQuery } from '../booksApi';
+import {
+  booksApi,
+  BOOKS_CACHE_SECONDS,
+  formatBooksApiError,
+  useSearchBooksQuery,
+} from '../booksApi';
 import { BookDoc, bookCategories } from '../booksTypes';
 import SearchBar from '../components/SearchBar';
 import FilterChips from '../components/FilterChips';
 import BookCard from '../components/BookCard';
 import EmptyState from '../../../components/EmptyState';
 import {
+  BOOKS_PAGE_SIZE,
   SEARCH_DEBOUNCE_MS,
   buildApiQuery,
+  getSearchSort,
   mergeBookPages,
   canLoadMore,
+  canPrefetchNextPage,
+  shouldShowEmptyState,
 } from '../searchUtils';
 
 type HomeNavigationProp = CompositeNavigationProp<
@@ -36,6 +46,7 @@ type HomeNavigationProp = CompositeNavigationProp<
 >;
 
 const DEBOUNCE_MS = SEARCH_DEBOUNCE_MS;
+const keyExtractor = (item: BookDoc) => item.key;
 
 export default function HomeScreen() {
   const theme = useTheme();
@@ -62,46 +73,136 @@ export default function HomeScreen() {
     () => buildApiQuery(debouncedQuery, activeCategory),
     [debouncedQuery, activeCategory]
   );
+  const searchSort = useMemo(
+    () => getSearchSort(debouncedQuery),
+    [debouncedQuery]
+  );
+  const queryKey = `${apiQuery}::${searchSort ?? 'relevance'}`;
 
-  const [page, setPage] = useState(1);
-  const [allBooks, setAllBooks] = useState<BookDoc[]>([]);
-  const [numFound, setNumFound] = useState(0);
+  const [pagination, setPagination] = useState<{ key: string; page: number }>({
+    key: queryKey,
+    page: 1,
+  });
+  const [paginatedState, setPaginatedState] = useState<{
+    key: string;
+    books: BookDoc[];
+    numFound: number;
+  }>({
+    key: queryKey,
+    books: [],
+    numFound: 0,
+  });
+
+  // Synchronously derive page=1 whenever queryKey changes so RTK Query never
+  // fires a stale page>1 fetch before the reset effect runs.
+  const page = pagination.key === queryKey ? pagination.page : 1;
 
   // currentData is only populated for the exact current args — prevents
   // stale results from a previous search/filter leaking into the new list
-  const { currentData: data, isLoading, isError, refetch, isFetching } =
+  const { currentData: data, isLoading, isError, error, refetch, isFetching } =
     useSearchBooksQuery({
       query: apiQuery,
-      limit: 100,
+      limit: BOOKS_PAGE_SIZE,
       page,
+      sort: searchSort,
     });
+
+  const prefetchSearch = booksApi.usePrefetch('searchBooks');
+
+  // Surface exact error details in __DEV__ for quick diagnosis
+  useEffect(() => {
+    if (isError && error && typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.warn('[HomeScreen] searchBooks failed:', error);
+    }
+  }, [isError, error]);
 
   // Reset accumulated results whenever the search/category query changes
   useEffect(() => {
-    setPage(1);
-    setAllBooks([]);
-    setNumFound(0);
-  }, [apiQuery]);
+    setPagination({ key: queryKey, page: 1 });
+    setPaginatedState({ key: queryKey, books: [], numFound: 0 });
+  }, [queryKey]);
 
   // Append each fetched page, deduplicating by work key
   useEffect(() => {
     if (!data?.docs) return;
-    setNumFound(data.numFound);
-    setAllBooks((prev) => mergeBookPages(prev, data.docs));
-  }, [data, page]);
+    setPaginatedState((prev) => {
+      const existing = prev.key === queryKey && page > 1 ? prev.books : [];
+      return {
+        key: queryKey,
+        books: mergeBookPages(existing, data.docs),
+        numFound: data.numFound,
+      };
+    });
+  }, [queryKey, data, page]);
 
-  const books = allBooks;
+  // Derive cached page-1 results immediately on render to avoid an empty-state flash
+  const books = useMemo(() => {
+    if (paginatedState.key === queryKey && paginatedState.books.length > 0) {
+      return paginatedState.books;
+    }
+    if (page === 1 && data?.docs) {
+      return mergeBookPages([], data.docs);
+    }
+    return [];
+  }, [paginatedState, queryKey, page, data]);
+
+  const numFound =
+    paginatedState.key === queryKey && paginatedState.numFound > 0
+      ? paginatedState.numFound
+      : data?.numFound ?? 0;
+
+  // Guarded next-page prefetching so scrolling past 50% renders from cache
+  useEffect(() => {
+    if (
+      canPrefetchNextPage(
+        books.length,
+        numFound,
+        isFetching,
+        isError,
+        Boolean(data?.docs)
+      )
+    ) {
+      prefetchSearch(
+        {
+          query: apiQuery,
+          limit: BOOKS_PAGE_SIZE,
+          page: page + 1,
+          sort: searchSort,
+        },
+        { ifOlderThan: BOOKS_CACHE_SECONDS }
+      );
+    }
+  }, [
+    prefetchSearch,
+    apiQuery,
+    searchSort,
+    page,
+    books.length,
+    numFound,
+    isFetching,
+    isError,
+    data,
+  ]);
+
   const hasMore = canLoadMore(books.length, numFound, isFetching);
 
-  const loadMore = () => {
-    if (hasMore) setPage((p) => p + 1);
-  };
+  const loadMore = useCallback(() => {
+    if (!hasMore || isError) return;
+    setPagination((prev) => ({
+      key: queryKey,
+      page: (prev.key === queryKey ? prev.page : 1) + 1,
+    }));
+  }, [hasMore, isError, queryKey]);
 
-  const resetFilters = () => {
+  const resetFilters = useCallback(() => {
     setSearchText('');
     setDebouncedQuery('');
     setActiveCategoryId('all');
-  };
+  }, []);
+
+  const handleSearchSubmit = useCallback(() => {
+    setDebouncedQuery(searchText.trim());
+  }, [searchText]);
 
   const displayName =
     user?.firstName && user?.lastName
@@ -112,13 +213,53 @@ export default function HomeScreen() {
   const greeting =
     hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
-  const handleBookPress = (book: BookDoc) => {
-    navigation.navigate('BookDetails', { bookId: book.key });
-  };
-
-  const renderBook = ({ item }: { item: BookDoc }) => (
-    <BookCard book={item} onPress={() => handleBookPress(item)} />
+  const handleBookPress = useCallback(
+    (book: BookDoc) => {
+      navigation.navigate('BookDetails', { bookId: book.key });
+    },
+    [navigation]
   );
+
+  const renderBook = useCallback(
+    ({ item }: { item: BookDoc }) => (
+      <BookCard book={item} onPress={handleBookPress} />
+    ),
+    [handleBookPress]
+  );
+
+  const formattedError = useMemo(() => formatBooksApiError(error), [error]);
+  const showInitialLoading = isLoading || (isFetching && books.length === 0);
+  const showInitialError = isError && books.length === 0;
+  const showEmpty = shouldShowEmptyState(
+    isLoading,
+    isFetching,
+    showInitialError,
+    books.length
+  );
+
+  const listFooter = useMemo(() => {
+    if (isFetching && books.length > 0) {
+      return (
+        <ActivityIndicator
+          style={styles.loadingMore}
+          color={theme.colors.primary}
+        />
+      );
+    }
+    if (isError && books.length > 0) {
+      return (
+        <TouchableOpacity
+          style={styles.footerRetry}
+          onPress={() => refetch()}
+          activeOpacity={0.8}>
+          <Text style={[styles.footerRetryText, { color: theme.colors.primary }]}>
+            Couldn&apos;t load more · Tap to retry
+          </Text>
+        </TouchableOpacity>
+      );
+    }
+    return undefined;
+  }, [isFetching, isError, books.length, theme.colors.primary, refetch]);
 
   return (
     <SafeAreaView
@@ -145,7 +286,7 @@ export default function HomeScreen() {
         <SearchBar
           value={searchText}
           onChangeText={setSearchText}
-          onSubmit={() => {}}
+          onSubmit={handleSearchSubmit}
           placeholder="Search books or authors..."
         />
       </View>
@@ -159,20 +300,20 @@ export default function HomeScreen() {
         />
       </View>
 
-      {/* States */}
-      {isLoading || (isFetching && books.length === 0) ? (
+      {/* Mutually-exclusive States */}
+      {showInitialLoading ? (
         <View style={styles.centerState}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text style={[styles.stateText, { color: theme.colors.textSecondary }]}>
             Loading books...
           </Text>
         </View>
-      ) : isError ? (
+      ) : showInitialError ? (
         <View style={styles.centerState}>
           <EmptyState
             icon="wifi-off"
             title="Couldn't load books"
-            message="Check your internet connection and try again."
+            message={formattedError.message}
           />
           <TouchableOpacity
             style={[styles.retryButton, { backgroundColor: theme.colors.primary }]}
@@ -181,7 +322,7 @@ export default function HomeScreen() {
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
-      ) : books.length === 0 ? (
+      ) : showEmpty ? (
         <View style={styles.emptyWrap}>
           <EmptyState
             icon="search"
@@ -210,22 +351,19 @@ export default function HomeScreen() {
           </View>
           <FlatList
             data={books}
-            keyExtractor={(item) => item.key}
+            keyExtractor={keyExtractor}
             renderItem={renderBook}
             numColumns={2}
             columnWrapperStyle={styles.columnWrapper}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
             onEndReached={loadMore}
-            onEndReachedThreshold={0.4}
-            ListFooterComponent={
-              isFetching && books.length > 0 ? (
-                <ActivityIndicator
-                  style={styles.loadingMore}
-                  color={theme.colors.primary}
-                />
-              ) : undefined
-            }
+            onEndReachedThreshold={0.5}
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={5}
+            removeClippedSubviews={Platform.OS === 'android'}
+            ListFooterComponent={listFooter}
           />
         </>
       )}
@@ -298,5 +436,7 @@ const styles = StyleSheet.create({
   columnWrapper: { justifyContent: 'space-between' },
   listContent: { padding: 14, paddingBottom: 24 },
   loadingMore: { marginVertical: 16 },
+  footerRetry: { paddingVertical: 14, alignItems: 'center' },
+  footerRetryText: { fontSize: 13, fontWeight: '600' },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
