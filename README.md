@@ -105,25 +105,62 @@ npx jest           # Unit tests — 50 tests across 8 suites
 
 ## Screenshots
 
-### Login
-![Login screen](docs/screenshots/login.jpeg)
+<table>
+  <tr>
+    <td align="center" valign="top">
+      <strong>Login</strong><br /><br />
+      <img src="docs/screenshots/login.jpeg" alt="Login screen" width="240" />
+    </td>
+    <td align="center" valign="top">
+      <strong>Home</strong><br /><br />
+      <img src="docs/screenshots/home.jpeg" alt="Home screen" width="240" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <strong>Details</strong><br /><br />
+      <img src="docs/screenshots/details.jpeg" alt="Book details screen" width="240" />
+    </td>
+    <td align="center" valign="top">
+      <strong>Favourites</strong><br /><br />
+      <img src="docs/screenshots/favourites.jpeg" alt="Favourites screen" width="240" />
+    </td>
+  </tr>
+</table>
 
-### Home
-![Home screen](docs/screenshots/home.jpeg)
-
-### Details
-![Book details screen](docs/screenshots/details.jpeg)
-
-### Favourites
-![Favourites screen](docs/screenshots/favourites.jpeg)
+<br />
 
 ### Smart Search (chips + results)
-![Smart Search](docs/screenshots/smart-search-1.jpeg)
-![Smart Search](docs/screenshots/smart-search-2.jpeg)
+
+<table>
+  <tr>
+    <td align="center" valign="top">
+      <strong>Smart Search 1</strong><br /><br />
+      <img src="docs/screenshots/smart-search-1.jpeg" alt="Smart Search screen 1" width="240" />
+    </td>
+    <td align="center" valign="top">
+      <strong>Smart Search 2</strong><br /><br />
+      <img src="docs/screenshots/smart-search-2.jpeg" alt="Smart Search screen 2" width="240" />
+    </td>
+  </tr>
+</table>
+
+<br />
 
 ### Dark Mode (bonus)
-![Dark mode](docs/screenshots/dark-mode-1.jpeg)
-![Dark mode](docs/screenshots/dark-mode-2.jpeg)
+
+<table>
+  <tr>
+    <td align="center" valign="top">
+      <strong>Dark Mode 1</strong><br /><br />
+      <img src="docs/screenshots/dark-mode-1.jpeg" alt="Dark mode screen 1" width="240" />
+    </td>
+    <td align="center" valign="top">
+      <strong>Dark Mode 2</strong><br /><br />
+      <img src="docs/screenshots/dark-mode-2.jpeg" alt="Dark mode screen 2" width="240" />
+    </td>
+  </tr>
+</table>
 ---
 
 ## Architecture Overview
