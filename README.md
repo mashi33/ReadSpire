@@ -1,6 +1,6 @@
 # ReadSpire
 
-A cross-platform book discovery app built with **React Native (CLI) + TypeScript** for **IN3210 Assignment 2**.
+A cross-platform book discovery app built with **React Native (CLI) + TypeScript**
 
 - **Index number:** `234161F`
 - **Domain (last digit `1`):** Books & Reading → **Open Library** API
@@ -27,7 +27,7 @@ ReadSpire lets users sign in, browse books from the Open Library catalog, open b
 ### Navigation
 
 - **React Navigation** with strictly typed route params
-- Separate **Auth stack** (Welcome → Login → Register) vs **Main tabs** (Home, Favourites, Profile), switched by auth state
+- Separate **Auth stack** (Welcome → Register → Login) vs **Main tabs** (Home, Favourites, Profile), switched by auth state
 - **Home → Details** is a native-stack push passing **only the item ID** (`{ bookId: string }`); `DetailsScreen` fetches its own data via RTK Query and includes a favourite toggle
 
 ### Home Screen & Smart Search (Twist)
